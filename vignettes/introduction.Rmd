@@ -17,9 +17,10 @@ library(nabla)
 
 ## What is nabla?
 
-`nabla` differentiates any R function exactly — no symbolic algebra, no
-finite-difference grid, no loss of precision. Pass a function and a point
-to `D()`, and you get the exact derivative:
+`nabla` differentiates R functions written with supported arithmetic and
+mathematical operations. It uses no symbolic algebra and no finite-difference
+grid, so results are limited only by floating-point rounding. Pass a function
+and a point to `D()`, and you get the derivative:
 
 ```{r}
 f <- function(x) x[1]^2 + sin(x[1])
@@ -89,10 +90,12 @@ legend("topleft", legend = c("f(x)", "f'(x) via AD"),
 par(oldpar)
 ```
 
-## Works through any R code
+## Works through loops and branches
 
-`D()` handles control flow, loops, and higher-order functions transparently.
-No special annotation is needed — just write ordinary R:
+`D()` handles control flow, loops, and higher-order functions such as
+`Reduce()`, as long as the steps inside them are supported operations. Matrix
+products and base functions such as `dnorm()`, `pmax()` and `ifelse()` are not
+supported and stop with an error:
 
 ```{r}
 # if/else branching

@@ -19,11 +19,12 @@ bibliography: paper.bib
 
 # Summary
 
-`nabla` is an R package that computes exact derivatives of arbitrary R functions
-through forward-mode automatic differentiation (AD) using dual numbers
-[@Baydin2018]. The package provides a single composable operator `D` that
-differentiates any R function to any order---exactly, at machine precision,
-through loops, branches, and all control flow. Applying `D` once yields the
+`nabla` is an R package that computes derivatives of R functions through
+forward-mode automatic differentiation (AD) using dual numbers [@Baydin2018].
+The package provides a single composable operator `D` that differentiates
+functions built from supported scalar arithmetic and mathematical operations,
+including through loops and branches, to any order and without finite-difference
+truncation error. Applying `D` once yields the
 gradient; applying it twice yields the Hessian; applying it $k$ times yields the
 $k$-th order derivative tensor. The convenience functions `gradient()`,
 `hessian()`, and `jacobian()` are thin wrappers around `D` for common use cases.
@@ -58,8 +59,8 @@ finite differences or hand-coded derivatives. Finite differences introduce
 $O(h^2)$ truncation error for central differences that compounds at higher
 orders, while hand-coding is tedious and error-prone for models with special
 functions like `lgamma`, `digamma`, or `psigamma`. `nabla` eliminates both
-problems: users write their objective function in ordinary R, and `D`
-returns exact derivatives at any order with no additional effort.
+problems: users write their objective function in R with supported operations,
+and `D` returns derivatives at any order.
 
 # State of the Field
 
@@ -85,14 +86,15 @@ The `Deriv` package [@Clarkson2025] takes a symbolic approach, computing exact
 derivatives of R expressions by term rewriting. It handles simple closed-form
 functions well but suffers from expression swell on complex models and cannot
 differentiate through general control flow (loops, branches, recursion).
+The `RTMB` package [@Kristensen2026] records R code on a compiled tape and
+differentiates it to any order, with matrices, distributions, and special
+functions. It is much faster than `nabla` and covers more of R, and it is the
+better choice for large models.
 
-`nabla` fills a gap in this landscape by providing arbitrary-order derivatives
-through a single composable operator. No existing R package on CRAN supports
-exact second-order and higher derivatives via AD without requiring symbolic
-algebra or external runtimes. The composable design of `D`---where `D(D(f))`
-naturally yields the Hessian, and `D(D(D(f)))` yields the third-order
-tensor---distinguishes `nabla` from packages that treat gradient, Hessian, and
-higher-order computation as separate problems.
+`nabla` provides arbitrary-order derivatives in pure R, with no compiled code,
+through a single composable operator: `D(D(f))` yields the Hessian, and
+`D(D(D(f)))` yields the third-order tensor. It is meant for small models and for
+reading, where a short implementation matters more than speed.
 
 # Software Design
 
@@ -127,11 +129,9 @@ outputs, the outer `D` propagates through them via the same S4 dispatch.
 # Research Impact Statement
 
 `nabla` was developed as part of a broader ecosystem of R packages for
-reliability engineering and masked failure data analysis. It provides the
-gradient and Hessian infrastructure used by downstream packages including
-`algebraic.mle` and `likelihood.model` for Fisher information computation, and
-has been used in research on maximum likelihood estimation for series systems
-with masked causes of failure. The MLE skewness vignette demonstrates a
+reliability engineering and masked failure data analysis, and has been used in
+research on maximum likelihood estimation for series systems with masked causes
+of failure. The MLE skewness vignette demonstrates a
 concrete application: computing third-order derivative tensors of Gamma
 log-likelihoods to quantify asymptotic skewness of MLEs, validated against
 Monte Carlo simulation. The package is available on CRAN and is intended to

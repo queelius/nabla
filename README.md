@@ -101,10 +101,18 @@ produce third derivatives. Supported operations include `lgamma`,
 - Access parameters by numeric index, such as `x[1]`. The input passed to
   your function is a container of scalar dual numbers, not a numeric vector.
   Write `x[1]^2 + x[2]^2` rather than `sum(x^2)`.
+- A parameter can be combined with a data vector and reduced with `sum()`,
+  `prod()`, `min()` or `max()`, as in `sum((y - x[1])^2)`. Put the dual first:
+  `max(x[1], 0)` works and `max(0, x[1])` is an error.
 - Supported scalar arithmetic and math can be composed in loops and branches.
-  Matrix algebra, arbitrary compiled routines, and base distribution functions
-  such as `pnorm()` are not automatically differentiable. Rewrite the expression
-  using supported operations or use a different derivative engine.
+  Matrix algebra, arbitrary compiled routines, and base functions such as
+  `dnorm()`, `pnorm()`, `mean()`, `pmax()` and `ifelse()` are not
+  differentiable and stop with an error. Rewrite the expression using supported
+  operations or use a different derivative engine.
+- `D` can be used inside a function that is itself being differentiated, and the
+  inner function may use the outer variable. Hand-written rules built with
+  `dual()`, and variables made with `dual_variable()`, do not take part in this.
+  See `?D`.
 - Converting an intermediate dual with `as.numeric()` discards derivatives.
   A branch derivative describes the executed branch; it does not establish
   differentiability at a boundary or a tie in `min()` or `max()`.
@@ -112,6 +120,9 @@ produce third derivatives. Supported operations include `lgamma`,
   the original function and stores a tensor with `p^k` entries for scalar
   output. Nested dual arithmetic adds further cost. Start with low dimension
   and low order, and check derivatives against a known model.
+- For speed, matrices, built-in distributions or larger models, use
+  [RTMB](https://CRAN.R-project.org/package=RTMB), which also gives derivatives
+  of any order.
 
 ## Use cases
 
