@@ -249,3 +249,16 @@ test_that("dual_vector supports [[i]] indexing", {
   expect_true(is_dual(d))
   expect_equal(value(d), 10)
 })
+
+test_that("quotient derivatives survive small and large denominators", {
+  # Posterior weight of one mixture component far from both means. It is
+  # logistic in m with slope -1/2, whatever the common factor exp(shift).
+  weight <- function(shift) function(m) {
+    a <- exp(shift - m[1])
+    a / (a + exp(shift - m[1] / 2))
+  }
+  for (shift in c(-600, 0, 600)) {
+    expect_equal(D(weight(shift), 0), -1 / 8)
+  }
+  expect_equal(D(function(x) 1e-200 / (1e-200 * x[1]), 2), -1 / 4)
+})

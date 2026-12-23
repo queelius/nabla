@@ -35,7 +35,7 @@ Rscript -e 'devtools::build_vignettes()'
 
 Two S4 classes defined in `R/dual-class.R`:
 
-- **`dualr`**: Core dual number with `value` (ANY) and `deriv` (ANY) slots. Both slots accept numeric OR another `dualr` object, enabling nesting for higher-order derivatives.
+- **`dualr`**: Core dual number with `value` (ANY) and `deriv` (ANY) slots. Both slots accept numeric OR another `dualr` object, enabling nesting for higher-order derivatives. A third slot, `tag`, says which differentiation the epsilon belongs to (see Perturbation Tags).
 - **`dual_vector`**: List-based container of `dualr` objects for multi-parameter functions. Supports `[` and `[[` indexing so user code can write `theta[1]`, `theta[2]`.
 
 ### Source File Roles (Collate Order Matters)
@@ -64,6 +64,18 @@ The fundamental identity: `f(a + b*ε) = f(a) + f'(a)*b*ε` where `ε² = 0`.
 - Arithmetic uses product rule, quotient rule, power rule (with `.is_zero()` optimization for constant exponents)
 - Math functions apply chain rule: `deriv(f(x)) = f'(value(x)) * deriv(x)`
 - Second-order derivatives nest duals: `dual(dual(x, 1), dual(1, 0))` — after evaluation, `deriv(deriv(result))` gives f''(x)
+
+### Perturbation Tags
+
+`D` inside a differentiated function needs a separate epsilon for each derivative, or the answer is finite and wrong. Every `.eval_D()` and `differentiate_n()` call takes a new, larger tag. The comment block in `dual-class.R` gives the rules. When adding an operation:
+
+- Pass the operand's tag to `.dual(value, deriv, tag)`. The default tag 0 (untagged) is only for `dual()` and constants.
+- A two-dual method must start with `if (e1@tag != e2@tag) return(.with_common_tag(op, e1, e2))`, which makes the older dual a constant.
+- Recurse through nabla's own generics, never `base::f()`, or second derivatives fail.
+
+### Vector Leaves
+
+Arithmetic with a data vector leaves numeric vectors inside a dual, and some leaves stay length 1 because R would recycle them. Reductions must recycle every leaf to `.dual_length(x)` first (`.map_leaves()`, `.dual_elements()`).
 
 ### Multi-Parameter Derivatives
 

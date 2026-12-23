@@ -44,19 +44,20 @@ NULL
 #' @rdname dual-arithmetic
 #' @export
 setMethod("+", signature(e1 = "dualr", e2 = "dualr"), function(e1, e2) {
-  .dual(e1@value + e2@value, e1@deriv + e2@deriv)
+  if (e1@tag != e2@tag) return(.with_common_tag(`+`, e1, e2))
+  .dual(e1@value + e2@value, e1@deriv + e2@deriv, e1@tag)
 })
 
 #' @rdname dual-arithmetic
 #' @export
 setMethod("+", signature(e1 = "dualr", e2 = "numeric"), function(e1, e2) {
-  .dual(e1@value + e2, e1@deriv)
+  .dual(e1@value + e2, e1@deriv, e1@tag)
 })
 
 #' @rdname dual-arithmetic
 #' @export
 setMethod("+", signature(e1 = "numeric", e2 = "dualr"), function(e1, e2) {
-  .dual(e1 + e2@value, e2@deriv)
+  .dual(e1 + e2@value, e2@deriv, e2@tag)
 })
 
 # -- Subtraction --------------------------------------------------------------
@@ -64,19 +65,20 @@ setMethod("+", signature(e1 = "numeric", e2 = "dualr"), function(e1, e2) {
 #' @rdname dual-arithmetic
 #' @export
 setMethod("-", signature(e1 = "dualr", e2 = "dualr"), function(e1, e2) {
-  .dual(e1@value - e2@value, e1@deriv - e2@deriv)
+  if (e1@tag != e2@tag) return(.with_common_tag(`-`, e1, e2))
+  .dual(e1@value - e2@value, e1@deriv - e2@deriv, e1@tag)
 })
 
 #' @rdname dual-arithmetic
 #' @export
 setMethod("-", signature(e1 = "dualr", e2 = "numeric"), function(e1, e2) {
-  .dual(e1@value - e2, e1@deriv)
+  .dual(e1@value - e2, e1@deriv, e1@tag)
 })
 
 #' @rdname dual-arithmetic
 #' @export
 setMethod("-", signature(e1 = "numeric", e2 = "dualr"), function(e1, e2) {
-  .dual(e1 - e2@value, -e2@deriv)
+  .dual(e1 - e2@value, -e2@deriv, e2@tag)
 })
 
 # -- Multiplication -----------------------------------------------------------
@@ -84,20 +86,21 @@ setMethod("-", signature(e1 = "numeric", e2 = "dualr"), function(e1, e2) {
 #' @rdname dual-arithmetic
 #' @export
 setMethod("*", signature(e1 = "dualr", e2 = "dualr"), function(e1, e2) {
+  if (e1@tag != e2@tag) return(.with_common_tag(`*`, e1, e2))
   v1 <- e1@value; v2 <- e2@value
-  .dual(v1 * v2, v1 * e2@deriv + v2 * e1@deriv)
+  .dual(v1 * v2, v1 * e2@deriv + v2 * e1@deriv, e1@tag)
 })
 
 #' @rdname dual-arithmetic
 #' @export
 setMethod("*", signature(e1 = "dualr", e2 = "numeric"), function(e1, e2) {
-  .dual(e1@value * e2, e1@deriv * e2)
+  .dual(e1@value * e2, e1@deriv * e2, e1@tag)
 })
 
 #' @rdname dual-arithmetic
 #' @export
 setMethod("*", signature(e1 = "numeric", e2 = "dualr"), function(e1, e2) {
-  .dual(e1 * e2@value, e1 * e2@deriv)
+  .dual(e1 * e2@value, e1 * e2@deriv, e2@tag)
 })
 
 # -- Division -----------------------------------------------------------------
@@ -105,21 +108,25 @@ setMethod("*", signature(e1 = "numeric", e2 = "dualr"), function(e1, e2) {
 #' @rdname dual-arithmetic
 #' @export
 setMethod("/", signature(e1 = "dualr", e2 = "dualr"), function(e1, e2) {
+  if (e1@tag != e2@tag) return(.with_common_tag(`/`, e1, e2))
+  # Written without v2 * v2, which underflows or overflows before v1 / v2 does.
   v2 <- e2@value
-  .dual(e1@value / v2, (e1@deriv * v2 - e1@value * e2@deriv) / (v2 * v2))
+  q <- e1@value / v2
+  .dual(q, (e1@deriv - q * e2@deriv) / v2, e1@tag)
 })
 
 #' @rdname dual-arithmetic
 #' @export
 setMethod("/", signature(e1 = "dualr", e2 = "numeric"), function(e1, e2) {
-  .dual(e1@value / e2, e1@deriv / e2)
+  .dual(e1@value / e2, e1@deriv / e2, e1@tag)
 })
 
 #' @rdname dual-arithmetic
 #' @export
 setMethod("/", signature(e1 = "numeric", e2 = "dualr"), function(e1, e2) {
   v2 <- e2@value
-  .dual(e1 / v2, -(e1 * e2@deriv) / (v2 * v2))
+  q <- e1 / v2
+  .dual(q, -(q * e2@deriv) / v2, e2@tag)
 })
 
 # -- Power --------------------------------------------------------------------
@@ -127,6 +134,7 @@ setMethod("/", signature(e1 = "numeric", e2 = "dualr"), function(e1, e2) {
 #' @rdname dual-arithmetic
 #' @export
 setMethod("^", signature(e1 = "dualr", e2 = "dualr"), function(e1, e2) {
+  if (e1@tag != e2@tag) return(.with_common_tag(`^`, e1, e2))
   v1 <- e1@value; d1 <- e1@deriv
   v2 <- e2@value; d2 <- e2@deriv
   val <- v1^v2
@@ -141,7 +149,7 @@ setMethod("^", signature(e1 = "dualr", e2 = "dualr"), function(e1, e2) {
   } else {
     drv <- val * (d2 * log(v1) + v2 * d1 / v1)
   }
-  .dual(val, drv)
+  .dual(val, drv, e1@tag)
 })
 
 #' @rdname dual-arithmetic
@@ -149,7 +157,7 @@ setMethod("^", signature(e1 = "dualr", e2 = "dualr"), function(e1, e2) {
 setMethod("^", signature(e1 = "dualr", e2 = "numeric"), function(e1, e2) {
   v1 <- e1@value
   drv <- if (.is_zero(e2)) 0 else e2 * v1^(e2 - 1) * e1@deriv
-  .dual(v1^e2, drv)
+  .dual(v1^e2, drv, e1@tag)
 })
 
 #' @rdname dual-arithmetic
@@ -157,7 +165,7 @@ setMethod("^", signature(e1 = "dualr", e2 = "numeric"), function(e1, e2) {
 setMethod("^", signature(e1 = "numeric", e2 = "dualr"), function(e1, e2) {
   val <- e1^e2@value
   drv <- if (.is_zero(e2@deriv)) 0 else val * log(e1) * e2@deriv
-  .dual(val, drv)
+  .dual(val, drv, e2@tag)
 })
 
 # =============================================================================
@@ -180,9 +188,14 @@ setMethod("^", signature(e1 = "numeric", e2 = "dualr"), function(e1, e2) {
 setMethod("Ops", signature(e1 = "dualr", e2 = "dualr"), function(e1, e2) {
   r <- .ops_value_only(e1@value, e2@value, .Generic)
   if (!is.null(r)) return(r)
+  if (e1@tag != e2@tag) {
+    return(.with_common_tag(match.fun(.Generic), e1, e2))
+  }
+  # e1 %% e2 is e1 - e2 * (e1 %/% e2), and e1 %/% e2 is piecewise constant.
+  v1 <- e1@value; v2 <- e2@value
   switch(.Generic,
-    "%%"  = .dual(e1@value %% e2@value, e1@deriv),
-    "%/%" = .dual(e1@value %/% e2@value, 0),
+    "%%"  = .dual(v1 %% v2, e1@deriv - e2@deriv * (v1 %/% v2), e1@tag),
+    "%/%" = .dual(v1 %/% v2, 0, e1@tag),
     stop(sprintf("operator '%s' not implemented for dual numbers", .Generic))
   )
 })
@@ -193,8 +206,8 @@ setMethod("Ops", signature(e1 = "dualr", e2 = "numeric"), function(e1, e2) {
   r <- .ops_value_only(e1@value, e2, .Generic)
   if (!is.null(r)) return(r)
   switch(.Generic,
-    "%%"  = .dual(e1@value %% e2, e1@deriv),
-    "%/%" = .dual(e1@value %/% e2, 0),
+    "%%"  = .dual(e1@value %% e2, e1@deriv, e1@tag),
+    "%/%" = .dual(e1@value %/% e2, 0, e1@tag),
     stop(sprintf("operator '%s' not implemented for dual numbers", .Generic))
   )
 })
@@ -204,12 +217,46 @@ setMethod("Ops", signature(e1 = "dualr", e2 = "numeric"), function(e1, e2) {
 setMethod("Ops", signature(e1 = "numeric", e2 = "dualr"), function(e1, e2) {
   r <- .ops_value_only(e1, e2@value, .Generic)
   if (!is.null(r)) return(r)
+  v2 <- e2@value
   switch(.Generic,
-    "%%"  = .dual(e1 %% e2@value, 0),
-    "%/%" = .dual(e1 %/% e2@value, 0),
+    "%%"  = .dual(e1 %% v2, -(e2@deriv * (e1 %/% v2)), e2@tag),
+    "%/%" = .dual(e1 %/% v2, 0, e2@tag),
     stop(sprintf("operator '%s' not implemented for dual numbers", .Generic))
   )
 })
+
+# -- One-element dual_vector ---------------------------------------------------
+# D(f, x) at a dual x of length one gives a dual_vector of length one. Treat it
+# as a number in arithmetic, as R does with a numeric vector of length one.
+
+.only_element <- function(x) {
+  if (!is(x, "dual_vector")) return(x)
+  if (length(x) != 1L) {
+    stop("Arithmetic on a dual_vector needs one element at a time, as in x[1]")
+  }
+  x[[1L]]
+}
+
+#' @rdname dual-arithmetic
+#' @export
+setMethod("Ops", signature(e1 = "dual_vector", e2 = "ANY"), function(e1, e2) {
+  op <- match.fun(.Generic)
+  if (missing(e2)) op(.only_element(e1)) else op(.only_element(e1), e2)
+})
+
+#' @rdname dual-arithmetic
+#' @export
+setMethod("Ops", signature(e1 = "ANY", e2 = "dual_vector"), function(e1, e2) {
+  match.fun(.Generic)(e1, .only_element(e2))
+})
+
+#' @rdname dual-arithmetic
+#' @export
+setMethod("Ops", signature(e1 = "dual_vector", e2 = "dual_vector"),
+  function(e1, e2) {
+    match.fun(.Generic)(.only_element(e1), .only_element(e2))
+  }
+)
 
 # -- Unary operators -----------------------------------------------------------
 
@@ -220,7 +267,7 @@ setMethod("+", signature(e1 = "dualr", e2 = "missing"), function(e1, e2) e1)
 #' @rdname dual-arithmetic
 #' @export
 setMethod("-", signature(e1 = "dualr", e2 = "missing"), function(e1, e2) {
-  .dual(-e1@value, -e1@deriv)
+  .dual(-e1@value, -e1@deriv, e1@tag)
 })
 
 #' @rdname dual-arithmetic
@@ -232,8 +279,11 @@ setMethod("!", signature(x = "dualr"), function(x) !x@value)
 #' Summary group generic for dual numbers
 #'
 #' Implements \code{sum}, \code{prod}, \code{min}, \code{max}, \code{range},
-#' \code{any}, and \code{all} for dual numbers. Derivatives are propagated
-#' correctly through \code{sum} (additive) and \code{prod} (multiplicative).
+#' \code{any}, and \code{all} for dual numbers. A dual that holds one value
+#' per observation, such as \code{(y - x[1])^2} for a data vector \code{y}, is
+#' reduced over the observations, so \code{sum((y - x[1])^2)} works inside
+#' \code{\link{D}}. The first argument must be the dual: \code{max(x, 0)} works,
+#' \code{max(0, x)} is an error in base R.
 #'
 #' @param x A dual number.
 #' @param ... Additional dual or numeric values.
@@ -247,8 +297,12 @@ setMethod("!", signature(x = "dualr"), function(x) !x@value)
 #' value(sum(x, y))
 #' value(prod(x, y))
 #'
+#' # Derivative of a sum over data: -2 * sum(y - m)
+#' y <- c(1, 2, 6)
+#' D(function(m) sum((y - m[1])^2), 0)
+#'
 #' @name dual-summary
-#' @aliases Summary,dualr-method
+#' @aliases Summary,dualr-method length,dualr-method
 NULL
 
 #' @rdname dual-summary
@@ -257,36 +311,33 @@ setMethod("Summary", "dualr", function(x, ..., na.rm = FALSE) {
   args <- list(x, ...)
 
   switch(.Generic,
-    "sum" = {
-      args <- lapply(args, .as_dual)
-      total_v <- 0
-      total_d <- 0
-      for (a in args) {
-        total_v <- total_v + a@value
-        total_d <- total_d + a@deriv
-      }
-      .dual(total_v, total_d)
-    },
-    "prod" = {
-      args <- lapply(args, .as_dual)
-      Reduce("*", args)
-    },
-    "min" = {
-      args <- lapply(args, .as_dual)
-      Reduce(.dual_min, args)
-    },
-    "max" = {
-      args <- lapply(args, .as_dual)
-      Reduce(.dual_max, args)
-    },
+    "sum"   = Reduce(`+`, lapply(args, .dual_sum)),
+    "prod"  = Reduce(`*`, .scalar_duals(args)),
+    "min"   = Reduce(.dual_min, .scalar_duals(args)),
+    "max"   = Reduce(.dual_max, .scalar_duals(args)),
     "range" = {
-      args <- lapply(args, .as_dual)
-      mn <- Reduce(.dual_min, args)
-      mx <- Reduce(.dual_max, args)
-      dual_vector(list(mn, mx))
+      elements <- .scalar_duals(args)
+      dual_vector(list(Reduce(.dual_min, elements),
+                       Reduce(.dual_max, elements)))
     },
     "any" = any(vapply(args, function(a) as.logical(if (is(a, "dualr")) a@value else a), logical(1))),
     "all" = all(vapply(args, function(a) as.logical(if (is(a, "dualr")) a@value else a), logical(1))),
     stop(sprintf("Summary function '%s' not implemented for dual numbers", .Generic))
   )
 })
+
+#' @rdname dual-summary
+#' @return \code{length} gives the number of observations the dual holds, which
+#'   is 1 for an ordinary scalar dual.
+#' @export
+setMethod("length", "dualr", function(x) .dual_length(x))
+
+.dual_sum <- function(x) {
+  n <- .dual_length(x)
+  .map_leaves(x, function(leaf) sum(rep_len(leaf, n)))
+}
+
+# All observations of all arguments, as a list of scalar duals.
+.scalar_duals <- function(args) {
+  lapply(unlist(lapply(args, .dual_elements), recursive = FALSE), .as_dual)
+}

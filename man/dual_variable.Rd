@@ -17,6 +17,17 @@ Convenience constructor for the independent variable when computing
 derivatives. Sets \code{deriv = 1} so that the output's derivative slot
 contains \eqn{df/dx}.
 }
+\details{
+A \code{dual_variable()} cannot be combined with the variable of a running
+\code{\link{D}} or \code{\link{differentiate_n}}. That stops with an error,
+because the two derivatives could not be told apart. Nest calls to
+\code{D} instead.
+
+All \code{dual_variable()} objects share one perturbation, so seed one
+variable at a time. They cannot be combined with the variable of a running
+\code{\link{D}} or \code{\link{differentiate_n}}: that stops with an error,
+because the two derivatives could not be told apart. Use \code{D} for both.
+}
 \examples{
 x <- dual_variable(2)
 deriv(x^2)

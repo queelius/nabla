@@ -20,6 +20,9 @@
 \alias{^,dualr,dualr-method}
 \alias{^,dualr,numeric-method}
 \alias{^,numeric,dualr-method}
+\alias{Ops,dual_vector,ANY-method}
+\alias{Ops,ANY,dual_vector-method}
+\alias{Ops,dual_vector,dual_vector-method}
 \alias{+,dualr,missing-method}
 \alias{-,dualr,missing-method}
 \alias{!,dualr-method}
@@ -60,6 +63,12 @@
 \S4method{Ops}{dualr,numeric}(e1, e2)
 
 \S4method{Ops}{numeric,dualr}(e1, e2)
+
+\S4method{Ops}{dual_vector,ANY}(e1, e2)
+
+\S4method{Ops}{ANY,dual_vector}(e1, e2)
+
+\S4method{Ops}{dual_vector,dual_vector}(e1, e2)
 
 \S4method{+}{dualr,missing}(e1, e2)
 

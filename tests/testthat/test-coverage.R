@@ -28,6 +28,9 @@ test_that("%% (modulo) on numeric,dual", {
   r <- 7 %% dual(3, 1)
   expect_true(is_dual(r))
   expect_equal(value(r), 1)
+  # x %% y = x - y * floor(x / y), so the derivative in y is -floor(7 / 3)
+  expect_equal(deriv(r), -2)
+  expect_equal(D(function(x) x[1] %% x[2], c(7, 3)), c(1, -2))
 })
 
 # -- Integer division (%/%) ---------------------------------------------------

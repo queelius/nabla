@@ -19,5 +19,10 @@ or another dual for higher-order.}
 
 \item{\code{deriv}}{The tangent (derivative) component. Numeric for first-order
 duals, or another dual for higher-order.}
+
+\item{\code{tag}}{Internal label saying which differentiation this
+\eqn{\varepsilon} belongs to. Each evaluation of \code{\link{D}} or
+\code{\link{differentiate_n}} uses its own label, so that nested
+derivatives do not mix.}
 }}
 

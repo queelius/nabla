@@ -26,7 +26,7 @@ setMethod("erf", "numeric", function(x) {
 #' @export
 setMethod("erf", "dualr", function(x) {
   v <- x@value
-  .dual(erf(v), x@deriv * (2 / sqrt(pi)) * exp(-v * v))
+  .dual(erf(v), x@deriv * (2 / sqrt(pi)) * exp(-v * v), x@tag)
 })
 
 #' Complementary error function
@@ -52,7 +52,7 @@ setMethod("erfc", "numeric", function(x) {
 #' @export
 setMethod("erfc", "dualr", function(x) {
   v <- x@value
-  .dual(erfc(v), -x@deriv * (2 / sqrt(pi)) * exp(-v * v))
+  .dual(erfc(v), -x@deriv * (2 / sqrt(pi)) * exp(-v * v), x@tag)
 })
 
 # -- Beta functions ------------------------------------------------------------
@@ -78,32 +78,33 @@ setMethod("lbeta", signature(a = "numeric", b = "numeric"), function(a, b) {
 #' @rdname lbeta
 #' @export
 setMethod("lbeta", signature(a = "dualr", b = "dualr"), function(a, b) {
+  if (a@tag != b@tag) return(.with_common_tag(lbeta, a, b))
   va <- a@value; da <- a@deriv
   vb <- b@value; db <- b@deriv
-  lbv <- base::lbeta(va, vb)
+  lbv <- lbeta(va, vb)
   # d/da lbeta(a,b) = digamma(a) - digamma(a+b)
   # d/db lbeta(a,b) = digamma(b) - digamma(a+b)
   dab <- digamma(va + vb)
   drv <- da * (digamma(va) - dab) + db * (digamma(vb) - dab)
-  .dual(lbv, drv)
+  .dual(lbv, drv, a@tag)
 })
 
 #' @rdname lbeta
 #' @export
 setMethod("lbeta", signature(a = "dualr", b = "numeric"), function(a, b) {
   va <- a@value; da <- a@deriv
-  lbv <- base::lbeta(va, b)
+  lbv <- lbeta(va, b)
   dab <- digamma(va + b)
-  .dual(lbv, da * (digamma(va) - dab))
+  .dual(lbv, da * (digamma(va) - dab), a@tag)
 })
 
 #' @rdname lbeta
 #' @export
 setMethod("lbeta", signature(a = "numeric", b = "dualr"), function(a, b) {
   vb <- b@value; db <- b@deriv
-  lbv <- base::lbeta(a, vb)
+  lbv <- lbeta(a, vb)
   dab <- digamma(a + vb)
-  .dual(lbv, db * (digamma(vb) - dab))
+  .dual(lbv, db * (digamma(vb) - dab), b@tag)
 })
 
 #' Beta function for dual numbers
@@ -160,6 +161,6 @@ setMethod("psigamma", signature(x = "numeric"), function(x, deriv = 0L) {
 #' @export
 setMethod("psigamma", signature(x = "dualr"), function(x, deriv = 0L) {
   v <- x@value
-  .dual(base::psigamma(v, deriv = deriv),
-       x@deriv * base::psigamma(v, deriv = deriv + 1L))
+  .dual(psigamma(v, deriv = deriv),
+        x@deriv * psigamma(v, deriv = deriv + 1L), x@tag)
 })

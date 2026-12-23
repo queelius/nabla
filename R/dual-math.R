@@ -40,14 +40,14 @@ NULL
 #' @export
 setMethod("exp", "dualr", function(x) {
   ev <- exp(x@value)
-  .dual(ev, x@deriv * ev)
+  .dual(ev, x@deriv * ev, x@tag)
 })
 
 #' @rdname dual-math
 #' @export
 setMethod("sqrt", "dualr", function(x) {
   sv <- sqrt(x@value)
-  .dual(sv, x@deriv / (2 * sv))
+  .dual(sv, x@deriv / (2 * sv), x@tag)
 })
 
 # =============================================================================
@@ -59,55 +59,56 @@ setMethod("sqrt", "dualr", function(x) {
 setMethod("Math", "dualr", function(x) {
   v <- x@value
   d <- x@deriv
+  tagged <- function(value, deriv) .dual(value, deriv, x@tag)
 
   switch(.Generic,
     # -- Absolute value / sign --
-    "abs"     = .dual(abs(v), d * sign(v)),
-    "sign"    = .dual(sign(v), 0),
+    "abs"     = tagged(abs(v), d * sign(v)),
+    "sign"    = tagged(sign(v), 0),
 
     # -- Rounding (piecewise constant, derivative 0 almost everywhere) --
-    "floor"   = .dual(floor(v), 0),
-    "ceiling" = .dual(ceiling(v), 0),
-    "trunc"   = .dual(trunc(v), 0),
-    "round"   = .dual(round(v), 0),
+    "floor"   = tagged(floor(v), 0),
+    "ceiling" = tagged(ceiling(v), 0),
+    "trunc"   = tagged(trunc(v), 0),
+    "round"   = tagged(round(v), 0),
 
     # -- Exponential / logarithm --
-    "expm1"   = .dual(expm1(v), d * exp(v)),
-    "log2"    = .dual(log2(v), d / (v * log(2))),
-    "log10"   = .dual(log10(v), d / (v * log(10))),
-    "log1p"   = .dual(log1p(v), d / (1 + v)),
+    "expm1"   = tagged(expm1(v), d * exp(v)),
+    "log2"    = tagged(log2(v), d / (v * log(2))),
+    "log10"   = tagged(log10(v), d / (v * log(10))),
+    "log1p"   = tagged(log1p(v), d / (1 + v)),
 
     # -- Trigonometric --
-    "cos"     = .dual(cos(v), -d * sin(v)),
-    "sin"     = .dual(sin(v), d * cos(v)),
-    "tan"     = { cv <- cos(v); .dual(tan(v), d / (cv * cv)) },
-    "cospi"   = .dual(cospi(v), -d * pi * sinpi(v)),
-    "sinpi"   = .dual(sinpi(v), d * pi * cospi(v)),
-    "tanpi"   = { cv <- cospi(v); .dual(tanpi(v), d * pi / (cv * cv)) },
+    "cos"     = tagged(cos(v), -d * sin(v)),
+    "sin"     = tagged(sin(v), d * cos(v)),
+    "tan"     = { cv <- cos(v); tagged(tan(v), d / (cv * cv)) },
+    "cospi"   = tagged(cospi(v), -d * pi * sinpi(v)),
+    "sinpi"   = tagged(sinpi(v), d * pi * cospi(v)),
+    "tanpi"   = { cv <- cospi(v); tagged(tanpi(v), d * pi / (cv * cv)) },
 
     # -- Inverse trigonometric --
-    "acos"    = .dual(acos(v), -d / sqrt(1 - v * v)),
-    "asin"    = .dual(asin(v), d / sqrt(1 - v * v)),
-    "atan"    = .dual(atan(v), d / (1 + v * v)),
+    "acos"    = tagged(acos(v), -d / sqrt(1 - v * v)),
+    "asin"    = tagged(asin(v), d / sqrt(1 - v * v)),
+    "atan"    = tagged(atan(v), d / (1 + v * v)),
 
     # -- Hyperbolic --
-    "cosh"    = .dual(cosh(v), d * sinh(v)),
-    "sinh"    = .dual(sinh(v), d * cosh(v)),
-    "tanh"    = { tv <- tanh(v); .dual(tv, d * (1 - tv * tv)) },
+    "cosh"    = tagged(cosh(v), d * sinh(v)),
+    "sinh"    = tagged(sinh(v), d * cosh(v)),
+    "tanh"    = { tv <- tanh(v); tagged(tv, d * (1 - tv * tv)) },
 
     # -- Inverse hyperbolic --
-    "acosh"   = .dual(acosh(v), d / sqrt(v * v - 1)),
-    "asinh"   = .dual(asinh(v), d / sqrt(v * v + 1)),
-    "atanh"   = .dual(atanh(v), d / (1 - v * v)),
+    "acosh"   = tagged(acosh(v), d / sqrt(v * v - 1)),
+    "asinh"   = tagged(asinh(v), d / sqrt(v * v + 1)),
+    "atanh"   = tagged(atanh(v), d / (1 - v * v)),
 
     # -- Gamma-related (chain rule applied) --
     "gamma"   = {
       gv <- gamma(v)
-      .dual(gv, d * gv * digamma(v))
+      tagged(gv, d * gv * digamma(v))
     },
-    "lgamma"  = .dual(lgamma(v), d * digamma(v)),
-    "digamma" = .dual(digamma(v), d * trigamma(v)),
-    "trigamma" = .dual(trigamma(v), d * psigamma(v, deriv = 2L)),
+    "lgamma"  = tagged(lgamma(v), d * digamma(v)),
+    "digamma" = tagged(digamma(v), d * trigamma(v)),
+    "trigamma" = tagged(trigamma(v), d * psigamma(v, deriv = 2L)),
 
     # Cumulative extrema of a scalar are the identity, including nested
     # derivatives. Vector-valued duals need a separate selection rule.
@@ -120,15 +121,19 @@ setMethod("Math", "dualr", function(x) {
       }
       x
     },
-    "cumsum"  = .dual(cumsum(v), cumsum(d)),
+    "cumsum"  = {
+      # Recycle first: d may be one number shared by every element of v.
+      n <- .dual_length(x)
+      .map_leaves(x, function(leaf) cumsum(rep_len(leaf, n)))
+    },
     "cumprod" = {
       stop("cumprod() is not supported for dual numbers (derivative cannot be propagated). Use Reduce(\"*\", ...) instead.")
     },
     "factorial" = {
       gv <- gamma(v + 1)
-      .dual(gv, d * gv * digamma(v + 1))
+      tagged(gv, d * gv * digamma(v + 1))
     },
-    "lfactorial" = .dual(lfactorial(v), d * digamma(v + 1)),
+    "lfactorial" = tagged(lfactorial(v), d * digamma(v + 1)),
 
     stop(sprintf("Math function '%s' not implemented for dual numbers", .Generic))
   )
@@ -159,8 +164,8 @@ NULL
 setMethod("Math2", "dualr", function(x, digits) {
   v <- x@value
   switch(.Generic,
-    "round"  = .dual(round(v, digits), 0),
-    "signif" = .dual(signif(v, digits), 0),
+    "round"  = .dual(round(v, digits), 0, x@tag),
+    "signif" = .dual(signif(v, digits), 0, x@tag),
     stop(sprintf("Math2 function '%s' not implemented for dual numbers", .Generic))
   )
 })
@@ -185,10 +190,11 @@ NULL
 #' @rdname dual-atan2
 #' @export
 setMethod("atan2", signature(y = "dualr", x = "dualr"), function(y, x) {
+  if (y@tag != x@tag) return(.with_common_tag(atan2, y, x))
   vy <- y@value; dy <- y@deriv
   vx <- x@value; dx <- x@deriv
   denom <- vx * vx + vy * vy
-  .dual(atan2(vy, vx), (vx * dy - vy * dx) / denom)
+  .dual(atan2(vy, vx), (vx * dy - vy * dx) / denom, y@tag)
 })
 
 #' @rdname dual-atan2
@@ -196,7 +202,7 @@ setMethod("atan2", signature(y = "dualr", x = "dualr"), function(y, x) {
 setMethod("atan2", signature(y = "dualr", x = "numeric"), function(y, x) {
   vy <- y@value; dy <- y@deriv
   denom <- x * x + vy * vy
-  .dual(atan2(vy, x), (x * dy) / denom)
+  .dual(atan2(vy, x), (x * dy) / denom, y@tag)
 })
 
 #' @rdname dual-atan2
@@ -204,7 +210,7 @@ setMethod("atan2", signature(y = "dualr", x = "numeric"), function(y, x) {
 setMethod("atan2", signature(y = "numeric", x = "dualr"), function(y, x) {
   vx <- x@value; dx <- x@deriv
   denom <- vx * vx + y * y
-  .dual(atan2(y, vx), (-y * dx) / denom)
+  .dual(atan2(y, vx), (-y * dx) / denom, x@tag)
 })
 
 # -- max and min ---------------------------------------------------------------
@@ -230,19 +236,13 @@ NULL
 #' @rdname dual-maxmin
 #' @export
 setMethod("max", signature(x = "dualr"), function(x, ..., na.rm = FALSE) {
-  args <- list(x, ...)
-  if (length(args) == 1L) return(x)
-  args <- lapply(args, .as_dual)
-  Reduce(.dual_max, args)
+  Reduce(.dual_max, .scalar_duals(list(x, ...)))
 })
 
 #' @rdname dual-maxmin
 #' @export
 setMethod("min", signature(x = "dualr"), function(x, ..., na.rm = FALSE) {
-  args <- list(x, ...)
-  if (length(args) == 1L) return(x)
-  args <- lapply(args, .as_dual)
-  Reduce(.dual_min, args)
+  Reduce(.dual_min, .scalar_duals(list(x, ...)))
 })
 
 # -- log with base argument ---------------------------------------------------
@@ -267,8 +267,8 @@ setMethod("log", signature(x = "dualr"), function(x, base = exp(1)) {
   v <- x@value
   d <- x@deriv
   if (missing(base) || identical(base, exp(1))) {
-    .dual(log(v), d / v)
+    .dual(log(v), d / v, x@tag)
   } else {
-    .dual(log(v, base), d / (v * log(base)))
+    .dual(log(v, base), d / (v * log(base)), x@tag)
   }
 })

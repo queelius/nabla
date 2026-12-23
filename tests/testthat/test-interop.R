@@ -176,6 +176,34 @@ test_that("element-wise residual sum via lapply + Reduce", {
   expect_equal(deriv(ll), 0)
 })
 
+test_that("log-likelihoods written with sum() over a data vector are exact", {
+  y <- c(1.2, 2.3, 0.7, 3.1)
+  n <- length(y)
+  ll <- function(theta) {
+    shape <- theta[1]; rate <- theta[2]
+    sum((shape - 1) * log(y) + shape * log(rate) - lgamma(shape) - rate * y)
+  }
+  a <- 2; b <- 3
+  expect_equal(gradient(ll, c(a, b)),
+               c(sum(log(y)) + n * log(b) - n * digamma(a), n * a / b - sum(y)))
+  expect_equal(hessian(ll, c(a, b)),
+               matrix(c(-n * trigamma(a), n / b, n / b, -n * a / b^2), 2))
+})
+
+test_that("reductions and elementwise results over data keep every observation", {
+  y <- c(1, 2, 6)
+  second <- function(f) as.vector(D(f, 0, order = 2))
+  expect_equal(second(function(m) prod(m[1] + y)), 2 * sum(y))
+  expect_equal(second(function(m) max((m[1] + y)^2, 0)), 2)
+  expect_equal(second(function(m) range((m[1] - y)^2)[1]), 2)
+  expect_equal(D(function(m) sum(cumsum(m[1] + y)), 0), 1 + 2 + 3)
+  expect_equal(D(function(m) sum(m[1] * numeric(0)), 0), 0)
+  mean_sq <- function(m) { r <- (y - m[1])^2; sum(r) / length(r) }
+  expect_equal(D(mean_sq, 0), -2 * mean(y))
+  expect_equal(jacobian(function(m) m[1] + y, 0), matrix(1, 3, 1))
+  expect_error(jacobian(function(m) list(m[1] + y), 0))
+})
+
 # -- Map / vapply patterns -----------------------------------------------------
 
 test_that("Map with two dual lists", {

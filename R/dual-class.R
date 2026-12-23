@@ -8,12 +8,111 @@
 #'   or another dual for higher-order.
 #' @slot deriv The tangent (derivative) component. Numeric for first-order
 #'   duals, or another dual for higher-order.
+#' @slot tag Internal label saying which differentiation this
+#'   \eqn{\varepsilon} belongs to. Each evaluation of \code{\link{D}} or
+#'   \code{\link{differentiate_n}} uses its own label, so that nested
+#'   derivatives do not mix.
 #' @exportClass dualr
-setClass("dualr", slots = list(value = "ANY", deriv = "ANY"))
+setClass("dualr",
+         slots = list(value = "ANY", deriv = "ANY", tag = "numeric"),
+         prototype = list(tag = 0))
 
 # -- Internal fast constructor -------------------------------------------------
 
-.dual <- function(value, deriv) new("dualr", value = value, deriv = deriv)
+.dual <- function(value, deriv, tag = 0) {
+  new("dualr", value = value, deriv = deriv, tag = tag)
+}
+
+# -- Perturbation tags ---------------------------------------------------------
+#
+# Nested differentiation needs a separate epsilon for each derivative being
+# taken. In D(function(x) x * D(function(z) x * z, 1), 2) the inner z and the
+# captured outer x must not share one. A tag names the epsilon:
+#
+#   > 0   one evaluation of D() or differentiate_n(). Larger means started
+#         later, so it is the inner derivative, and older duals are constants
+#         with respect to it.
+#   0     built with dual(). Joins whatever it is combined with, which lets a
+#         hand-written rule dual(f(value(x)), df(value(x)) * deriv(x)) work
+#         inside D().
+#   -1    built with dual_variable() or dual_variable_n(). An independent
+#         variable of its own whose place among running D() calls is unknown,
+#         so combining it with one of theirs is an error.
+
+.untagged <- 0
+.manual_seed <- -1
+
+.tags <- new.env(parent = emptyenv())
+.tags$last <- 0
+
+.new_tag <- function() {
+  .tags$last <- .tags$last + 1
+  .tags$last
+}
+
+.stop_mixed_seed <- function() {
+  stop(errorCondition(
+    paste("A dual_variable() was combined with the variable of a running D()",
+          "or differentiate_n(), so their derivatives cannot be told apart.",
+          "Take both derivatives with D() or differentiate_n()."),
+    class = "nabla_mixed_perturbations", call = NULL
+  ))
+}
+
+# Does x carry the epsilon named by `tag`? An older dual is a constant here.
+.has_tag <- function(x, tag) {
+  if (!is(x, "dualr")) return(FALSE)
+  if (x@tag == .manual_seed) .stop_mixed_seed()
+  x@tag == tag || x@tag == .untagged
+}
+
+# Apply a binary rule to duals whose tags differ, by rewriting both in terms of
+# the newer epsilon.
+.with_common_tag <- function(op, a, b) {
+  tags <- c(a@tag, b@tag)
+  if (any(tags == .manual_seed) && any(tags > 0)) .stop_mixed_seed()
+  tag <- if (any(tags == .untagged)) sum(tags) else max(tags)
+  op(.in_tag(a, tag), .in_tag(b, tag))
+}
+
+.in_tag <- function(x, tag) {
+  if (x@tag == tag) x
+  else if (x@tag == .untagged) .dual(x@value, x@deriv, tag)
+  else .dual(x, 0, tag)
+}
+
+# -- Duals over vector data ----------------------------------------------------
+#
+# Arithmetic between a dual and a data vector leaves vectors inside the dual.
+# Each innermost numeric then has either one value per observation or a shorter
+# one that R would recycle, such as the 1 in the derivative of y + x.
+
+.leaf_lengths <- function(x) {
+  if (is(x, "dualr")) c(.leaf_lengths(x@value), .leaf_lengths(x@deriv))
+  else length(x)
+}
+
+.dual_length <- function(x) {
+  n <- .leaf_lengths(x)
+  if (any(n == 0L)) 0L else max(n)
+}
+
+.map_leaves <- function(x, f) {
+  if (is(x, "dualr")) {
+    .dual(.map_leaves(x@value, f), .map_leaves(x@deriv, f), x@tag)
+  } else {
+    f(x)
+  }
+}
+
+# One scalar dual (or number) per observation.
+.dual_elements <- function(x) {
+  n <- .dual_length(x)
+  if (n == 1L) return(list(x))
+  lapply(seq_len(n), function(i) {
+    .map_leaves(x, function(leaf) leaf[(i - 1L) %% length(leaf) + 1L])
+  })
+}
 
 # -- Constructors --------------------------------------------------------------
 
@@ -38,6 +137,16 @@ dual <- function(value, deriv = 0) {
 #' derivatives. Sets \code{deriv = 1} so that the output's derivative slot
 #' contains \eqn{df/dx}.
 #'
+#' A \code{dual_variable()} cannot be combined with the variable of a running
+#' \code{\link{D}} or \code{\link{differentiate_n}}. That stops with an error,
+#' because the two derivatives could not be told apart. Nest calls to
+#' \code{D} instead.
+#'
+#' All \code{dual_variable()} objects share one perturbation, so seed one
+#' variable at a time. They cannot be combined with the variable of a running
+#' \code{\link{D}} or \code{\link{differentiate_n}}: that stops with an error,
+#' because the two derivatives could not be told apart. Use \code{D} for both.
+#'
 #' @param x A numeric value.
 #' @return A \code{dual} with \code{value = x} and \code{deriv = 1}.
 #' @export
@@ -45,7 +154,7 @@ dual <- function(value, deriv = 0) {
 #' x <- dual_variable(2)
 #' deriv(x^2)
 dual_variable <- function(x) {
-  .dual(x, 1)
+  .dual(x, 1, .manual_seed)
 }
 
 #' Create a dual constant (derivative seed = 0)

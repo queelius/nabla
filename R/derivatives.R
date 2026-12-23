@@ -5,11 +5,11 @@
 
 # -- Internal helpers ----------------------------------------------------------
 
-.make_dual_vector <- function(x, seed_index) {
+.make_dual_vector <- function(x, seed_index, tag) {
   p <- length(x)
   duals <- vector("list", p)
   for (j in seq_len(p)) {
-    duals[[j]] <- if (j == seed_index) .dual(x[j], 1) else .dual(x[j], 0)
+    duals[[j]] <- .dual(x[j], if (j == seed_index) 1 else 0, tag)
   }
   new("dual_vector", duals)
 }
@@ -82,7 +82,10 @@ jacobian <- function(f, x) {
 # -- Internal tensor helpers ---------------------------------------------------
 
 .D_output_shape <- function(result) {
-  if (is(result, "dualr")) return(integer(0))             # scalar
+  if (is(result, "dualr")) {
+    n <- .dual_length(result)               # one output per observation
+    return(if (n == 1L) integer(0) else n)
+  }
   if (is.numeric(result) && length(result) == 1L) return(integer(0))
   if (is(result, "dual_vector")) return(length(result))
   if (is.list(result)) {
@@ -96,17 +99,20 @@ jacobian <- function(f, x) {
 }
 
 .D_flatten <- function(result) {
-  if (is(result, "dualr")) return(list(result))
+  if (is(result, "dualr")) return(.dual_elements(result))
   if (is.numeric(result) && length(result) == 1L) return(list(result))
-  if (is(result, "dual_vector")) return(result@.Data)
-  if (is.list(result)) return(result)    # includes dim-attributed lists
+  if (is.list(result)) {    # includes dual_vector and dim-attributed lists
+    if (any(vapply(result, .dual_length, numeric(1)) != 1)) {
+      stop("D: each component of the list returned by f must be a scalar")
+    }
+    return(if (is(result, "dual_vector")) result@.Data else result)
+  }
   if (is.array(result) || is.numeric(result)) return(as.list(as.vector(result)))
   stop("D: unsupported return type from f")
 }
 
-.D_extract_deriv <- function(x) {
-  if (is(x, "dualr")) return(x@deriv)
-  0
+.D_extract_deriv <- function(x, tag) {
+  if (.has_tag(x, tag)) x@deriv else 0
 }
 
 # all_derivs: length m*n, column-major [j=1 block, j=2 block, ...]
@@ -123,7 +129,9 @@ jacobian <- function(f, x) {
     if (length(tensor_shape) == 1L) return(data)
     return(array(data, dim = tensor_shape))
   }
-  # List-array for dual elements (consumed by outer D)
+  # Dual elements, consumed by an outer D. A gradient can be indexed like the
+  # x it was taken at; higher tensors are list-arrays.
+  if (length(tensor_shape) == 1L) return(dual_vector(all_derivs))
   dim(all_derivs) <- tensor_shape
   all_derivs
 }
@@ -149,12 +157,22 @@ jacobian <- function(f, x) {
 #' handles nested duals recursively. When \code{D(f)} is called with dual
 #' inputs (from an outer \code{D}), derivative propagation is automatic.
 #'
+#' \code{D} can also be used inside a function that is itself being
+#' differentiated, and the inner function may use the outer variable. Each
+#' evaluation of \code{D} keeps its own perturbation, so the outer variable is
+#' a constant for the inner derivative. This holds for supported operations. A
+#' hand-written rule such as \code{dual(p(value(x)), dp(value(x)) * deriv(x))}
+#' is fine for \code{D(f)} and \code{D(D(f))}, but \code{dual()} does not
+#' record which derivative it belongs to, so do not apply such a rule to an
+#' outer variable inside an inner \code{D}.
+#'
 #' \code{gradient()}, \code{hessian()}, and \code{jacobian()} are convenience
 #' wrappers: \code{gradient(f, x)} is \code{D(f, x)}, \code{hessian(f, x)} is
 #' \code{D(f, x, order = 2)}, and \code{jacobian(f, x)} is \code{D(f, x)}.
 #'
 #' @param f A function taking a parameter vector (via \code{x[i]} indexing)
-#'   and returning a scalar, list, or \code{dual_vector}.
+#'   and returning a scalar, a list of scalars, a \code{dual_vector}, or one
+#'   value per element of a data vector.
 #' @param x Optional numeric vector. If provided, evaluates \code{D(f)(x)}.
 #' @param order Derivative order (default 1). \code{order = k} applies
 #'   \code{D} k times.
@@ -172,6 +190,9 @@ jacobian <- function(f, x) {
 #' Df <- D(f)
 #' DDf <- D(Df)
 #' DDf(c(3, 4))
+#'
+#' # D inside a differentiated function: d/dx [x * d/dz (x * z)] = 2x
+#' D(function(x) x[1] * D(function(z) x[1] * z[1], 1), 3)
 D <- function(f, x = NULL, order = 1L) {
   order <- as.integer(order)
   if (order < 1L) stop("order must be a positive integer")
@@ -187,21 +208,25 @@ D <- function(f, x = NULL, order = 1L) {
 }
 
 .eval_D <- function(f, x) {
+  # Touch x before taking a tag: x may itself be a derivative still to be
+  # evaluated, and a later tag marks the inner derivative.
+  if (is(x, "dualr")) x <- dual_vector(x)
   n <- length(x)
-  x1 <- .make_dual_vector(x, 1L)
+  tag <- .new_tag()
+  x1 <- .make_dual_vector(x, 1L, tag)
   result1 <- f(x1)
   out_shape <- .D_output_shape(result1)
   elems1 <- .D_flatten(result1)
   m <- length(elems1)
   all_derivs <- vector("list", m * n)
-  for (k in seq_len(m)) all_derivs[[k]] <- .D_extract_deriv(elems1[[k]])
+  for (k in seq_len(m)) all_derivs[[k]] <- .D_extract_deriv(elems1[[k]], tag)
   if (n > 1L) {
     for (j in 2:n) {
-      xj <- .make_dual_vector(x, j)
+      xj <- .make_dual_vector(x, j, tag)
       elems_j <- .D_flatten(f(xj))
       offset <- (j - 1L) * m
       for (k in seq_len(m)) {
-        all_derivs[[offset + k]] <- .D_extract_deriv(elems_j[[k]])
+        all_derivs[[offset + k]] <- .D_extract_deriv(elems_j[[k]], tag)
       }
     }
   }
