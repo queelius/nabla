@@ -81,6 +81,12 @@ setClass("dualr",
   else .dual(x, 0, tag)
 }
 
+# The plain number inside a dual at any nesting level.
+.primal <- function(x) {
+  while (is(x, "dualr")) x <- x@value
+  x
+}
+
 # -- Duals over vector data ----------------------------------------------------
 #
 # Arithmetic between a dual and a data vector leaves vectors inside the dual.
@@ -136,11 +142,6 @@ dual <- function(value, deriv = 0) {
 #' Convenience constructor for the independent variable when computing
 #' derivatives. Sets \code{deriv = 1} so that the output's derivative slot
 #' contains \eqn{df/dx}.
-#'
-#' A \code{dual_variable()} cannot be combined with the variable of a running
-#' \code{\link{D}} or \code{\link{differentiate_n}}. That stops with an error,
-#' because the two derivatives could not be told apart. Nest calls to
-#' \code{D} instead.
 #'
 #' All \code{dual_variable()} objects share one perturbation, so seed one
 #' variable at a time. They cannot be combined with the variable of a running

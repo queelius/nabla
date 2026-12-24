@@ -1,4 +1,4 @@
-# nabla (development version)
+# nabla 0.8.0
 
 Several functions returned wrong derivatives without a warning. If you used one
 of the patterns below, recompute.
@@ -19,6 +19,11 @@ of the patterns below, recompute.
   affected.
 * Combining a `dual_variable()` with the variable of a running `D()` is now an
   error. It could return a wrong number.
+* A data value of 0 raised to a power that is being differentiated gave `NaN`.
+  It now contributes 0 when the exponent is positive, which is the limit. For
+  example, `D(function(x) sum(c(0, 1, 2)^x[1]), 1.5)` works. Exponents of 0 or
+  less still give an infinite or `NaN` derivative. See "Powers of zero" in
+  `?"dual-arithmetic"`.
 * `%%` ignored the derivative with respect to the divisor.
 * `lbeta()`, `beta()` and `psigamma()` failed from second order, and `lgamma()`
   from fifth. All orders now work.

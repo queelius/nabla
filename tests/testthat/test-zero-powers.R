@@ -27,3 +27,30 @@ test_that("scalar cumulative extrema preserve derivatives", {
   expect_error(cummin(dual(c(1, 2), c(1, 1))), "scalar")
   expect_error(cummax(dual(dual(c(1, 2), 0), 1)), "scalar")
 })
+
+test_that("a data value of zero adds nothing to derivatives in the exponent", {
+  # 0 * log(0) is NaN in R. The limit of y^k * log(y)^m at y = 0 is 0 for k > 0.
+  scaled <- function(y) function(p) sum((y / p[2])^p[1])
+  split <- function(y) function(p) sum(y^p[1] / p[2]^p[1])
+  with_zero <- c(0, 1, 2)
+  expect_equal(gradient(scaled(with_zero), c(1.5, 2)),
+               gradient(scaled(c(1, 2)), c(1.5, 2)))
+  for (order in 2:3) {
+    expect_equal(D(scaled(with_zero), c(3.5, 2), order = order),
+                 D(scaled(c(1, 2)), c(3.5, 2), order = order))
+    expect_equal(D(split(with_zero), c(0.4, 2), order = order),
+                 D(split(c(1, 2)), c(0.4, 2), order = order))
+  }
+})
+
+test_that("powers of a zero parameter are finite only where the limit is", {
+  power <- function(p) p[2]^p[1]
+  expect_equal(hessian(power, c(2.5, 0)), matrix(0, 2, 2))
+  # d2/dk du of u^k is u^(k - 1) * (1 + k * log(u)), which is -Inf at k = 1
+  expect_equal(hessian(power, c(1, 0))[1, 2], -Inf)
+  for (k in c(0, -1)) {
+    expect_false(is.finite(D(function(p) 0^p[1], k)))
+    expect_false(is.finite(gradient(power, c(k, 0))[1]))
+    expect_false(is.finite(hessian(power, c(k, 0))[1, 1]))
+  }
+})

@@ -90,6 +90,21 @@ comparison (\code{==}, \code{!=}, \code{<}, \code{>}, \code{<=}, \code{>=}),
 and logical (\code{&}, \code{|}) operators. Derivatives follow standard
 calculus rules (sum, product, quotient, power, chain).
 }
+\section{Powers of zero}{
+
+\code{0^k} has derivative 0 with respect to \code{k} at every order when
+\code{k > 0}, so a data value of 0 can be raised to a power that is being
+estimated. At \code{k <= 0} there is no finite derivative, and the result is
+infinite or \code{NaN}. If the base is itself a dual, one that is 0 and has
+derivative 0 is taken to be constant when the exponent is being
+differentiated.
+
+Derivatives with respect to the base can still be \code{NaN} at 0. For
+\code{(y / x[2])^x[1]} with \code{y = 0}, this happens in the gradient when
+the exponent is below 1 and in the Hessian when it is below 2. Write
+\code{y^x[1] / x[2]^x[1]} instead, which has no such problem.
+}
+
 \examples{
 x <- dual_variable(3)
 y <- dual_variable(4)
@@ -101,5 +116,8 @@ deriv(x^2)
 
 x < y
 x == y
+
+# A zero in the data and an unknown exponent
+D(function(x) sum(c(0, 1, 2)^x[1]), 1.5)
 
 }

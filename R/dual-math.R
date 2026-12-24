@@ -114,9 +114,7 @@ setMethod("Math", "dualr", function(x) {
     # derivatives. Vector-valued duals need a separate selection rule.
     "cummax" =,
     "cummin" = {
-      primal <- v
-      while (is(primal, "dualr")) primal <- primal@value
-      if (length(primal) != 1L) {
+      if (length(.primal(v)) != 1L) {
         stop("Cumulative extrema support scalar dual numbers only")
       }
       x

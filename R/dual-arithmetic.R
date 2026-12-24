@@ -5,6 +5,19 @@
 #' and logical (\code{&}, \code{|}) operators. Derivatives follow standard
 #' calculus rules (sum, product, quotient, power, chain).
 #'
+#' @section Powers of zero:
+#' \code{0^k} has derivative 0 with respect to \code{k} at every order when
+#' \code{k > 0}, so a data value of 0 can be raised to a power that is being
+#' estimated. At \code{k <= 0} there is no finite derivative, and the result is
+#' infinite or \code{NaN}. If the base is itself a dual, one that is 0 and has
+#' derivative 0 is taken to be constant when the exponent is being
+#' differentiated.
+#'
+#' Derivatives with respect to the base can still be \code{NaN} at 0. For
+#' \code{(y / x[2])^x[1]} with \code{y = 0}, this happens in the gradient when
+#' the exponent is below 1 and in the Hessian when it is below 2. Write
+#' \code{y^x[1] / x[2]^x[1]} instead, which has no such problem.
+#'
 #' @param e1,e2 Dual or numeric operands.
 #' @param x A dual number (for unary \code{!}).
 #' @return A \code{dual} for arithmetic ops; logical for comparisons.
@@ -21,6 +34,9 @@
 #' x < y
 #' x == y
 #'
+#' # A zero in the data and an unknown exponent
+#' D(function(x) sum(c(0, 1, 2)^x[1]), 1.5)
+#'
 #' @name dual-arithmetic
 #' @aliases Ops,dualr,dualr-method Ops,dualr,numeric-method Ops,numeric,dualr-method
 NULL
@@ -32,6 +48,66 @@ NULL
   if (is(x, "dualr")) return(.is_zero(x@value) && .is_zero(x@deriv))
   if (is.numeric(x)) return(isTRUE(length(x) == 1L && x == 0))
   FALSE
+}
+
+# -- Powers of zero ------------------------------------------------------------
+#
+# Differentiating u^k with respect to k multiplies it by log(u). At u = 0 that is
+# 0 * -Inf, which R evaluates to NaN. The limit is 0 for k > 0, because u^k goes
+# to 0 faster than any power of log(u) grows. For k <= 0 there is no finite
+# derivative, and the infinite value is left as it is.
+
+.has_zero_power <- function(u, k) {
+  any(.primal(u) == 0 & .primal(k) > 0, na.rm = TRUE)
+}
+
+# u^k * log(u)^m with that limit at u = 0. Either argument may be a dual.
+.pow_log <- function(u, k, m) {
+  if (m == 0) return(u^k)
+  if (!is(u, "dualr") && !is(k, "dualr")) {
+    out <- u^k * log(u)^m
+    out[which(u == 0 & k > 0)] <- 0
+    return(out)
+  }
+  if (!is(u, "dualr")) {
+    return(.dual(.pow_log(u, k@value, m),
+                 .pow_log(u, k@value, m + 1) * k@deriv, k@tag))
+  }
+  if (!is(k, "dualr")) k <- .dual(k, 0, u@tag)
+  if (u@tag != k@tag) {
+    return(.with_common_tag(function(u, k) .pow_log(u, k, m), u, k))
+  }
+  .dual(.pow_log(u@value, k@value, m), .pow_log_deriv(u, k, m), u@tag)
+}
+
+# Derivative of u^k * log(u)^m for duals u and k with the same tag.
+.pow_log_deriv <- function(u, k, m) {
+  v <- u@value
+  p <- k@value
+  slope <- p * .pow_log(v, p - 1, m)
+  if (m > 0) slope <- slope + m * .pow_log(v, p - 1, m - 1)
+  through_base <- slope * u@deriv
+  if (.is_zero(k@deriv)) return(through_base)
+  # The slope is infinite at 0 for an exponent below 1. A base that does not
+  # change contributes nothing, even then.
+  .zero_where(through_base, .all_zero(u@deriv)) +
+    .pow_log(v, p, m + 1) * k@deriv
+}
+
+# Which observations of x are 0 in every component?
+.all_zero <- function(x) {
+  if (is(x, "dualr")) .all_zero(x@value) & .all_zero(x@deriv) else x == 0
+}
+
+.zero_where <- function(x, at) {
+  if (!any(at, na.rm = TRUE)) return(x)
+  n <- max(.dual_length(x), length(at))
+  at <- which(rep_len(at, n))
+  .map_leaves(x, function(leaf) {
+    if (length(leaf) != n) leaf <- rep_len(leaf, n)
+    leaf[at] <- 0
+    leaf
+  })
 }
 
 # =============================================================================
@@ -144,6 +220,8 @@ setMethod("^", signature(e1 = "dualr", e2 = "dualr"), function(e1, e2) {
     # A constant zero exponent is constant even at a zero base. Avoid
     # evaluating 0 * 0^(-1), including at inner levels of nested duals.
     drv <- if (.is_zero(v2)) 0 else v2 * v1^(v2 - 1) * d1
+  } else if (.has_zero_power(v1, v2)) {
+    drv <- .pow_log_deriv(e1, e2, 0)
   } else if (is_d1_zero) {
     drv <- val * log(v1) * d2
   } else {
@@ -163,8 +241,11 @@ setMethod("^", signature(e1 = "dualr", e2 = "numeric"), function(e1, e2) {
 #' @rdname dual-arithmetic
 #' @export
 setMethod("^", signature(e1 = "numeric", e2 = "dualr"), function(e1, e2) {
-  val <- e1^e2@value
-  drv <- if (.is_zero(e2@deriv)) 0 else val * log(e1) * e2@deriv
+  v2 <- e2@value; d2 <- e2@deriv
+  val <- e1^v2
+  drv <- if (.is_zero(d2)) 0
+         else if (.has_zero_power(e1, v2)) .pow_log(e1, v2, 1) * d2
+         else val * log(e1) * d2
   .dual(val, drv, e2@tag)
 })
 
