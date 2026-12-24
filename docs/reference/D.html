@@ -19,7 +19,7 @@ D(D(f)) composes for second-order derivatives, and so on."><!-- mathjax --><scri
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">nabla</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.7.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.8.0</span>
       </span>
     </div>
 
@@ -88,7 +88,8 @@ D(D(f)) composes for second-order derivatives, and so on."><!-- mathjax --><scri
 
 <dl><dt id="arg-f">f<a class="anchor" aria-label="anchor" href="#arg-f"></a></dt>
 <dd><p>A function taking a parameter vector (via <code>x[i]</code> indexing)
-and returning a scalar, list, or <code>dual_vector</code>.</p></dd>
+and returning a scalar, a list of scalars, a <code>dual_vector</code>, or one
+value per element of a data vector.</p></dd>
 
 
 <dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
@@ -115,6 +116,14 @@ shape, where <code>n = length(x)</code>:</p><ul><li><p>For <code>f: R^n -&gt; R<
 </ul><p>The composability works because the S4 dispatch for <code>dualr</code> arithmetic
 handles nested duals recursively. When <code>D(f)</code> is called with dual
 inputs (from an outer <code>D</code>), derivative propagation is automatic.</p>
+<p><code>D</code> can also be used inside a function that is itself being
+differentiated, and the inner function may use the outer variable. Each
+evaluation of <code>D</code> keeps its own perturbation, so the outer variable is
+a constant for the inner derivative. This holds for supported operations. A
+hand-written rule such as <code>dual(p(value(x)), dp(value(x)) * deriv(x))</code>
+is fine for <code>D(f)</code> and <code>D(D(f))</code>, but <code><a href="dual.html">dual()</a></code> does not
+record which derivative it belongs to, so do not apply such a rule to an
+outer variable inside an inner <code>D</code>.</p>
 <p><code><a href="gradient.html">gradient()</a></code>, <code><a href="hessian.html">hessian()</a></code>, and <code><a href="jacobian.html">jacobian()</a></code> are convenience
 wrappers: <code>gradient(f, x)</code> is <code>D(f, x)</code>, <code>hessian(f, x)</code> is
 <code>D(f, x, order = 2)</code>, and <code>jacobian(f, x)</code> is <code>D(f, x)</code>.</p>
@@ -123,26 +132,29 @@ wrappers: <code>gradient(f, x)</code> is <code>D(f, x)</code>, <code>hessian(f, 
     <div id="ref-examples">
     <h2>Examples</h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">^</span><span class="fl">2</span> <span class="op">*</span> <span class="va">x</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span></span></span>
-<span class="r-in"><span><span class="fu">D</span><span class="op">(</span><span class="va">f</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span>                     <span class="co"># gradient: c(24, 9)</span></span></span>
+<span class="r-in"><span><span class="fu">D</span><span class="op">(</span><span class="va">f</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 24  9</span>
-<span class="r-in"><span><span class="fu">D</span><span class="op">(</span><span class="va">f</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">4</span><span class="op">)</span>, order <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>          <span class="co"># Hessian matrix</span></span></span>
+<span class="r-in"><span><span class="fu">D</span><span class="op">(</span><span class="va">f</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">4</span><span class="op">)</span>, order <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      [,1] [,2]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1,]    8    6</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [2,]    6    0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">*</span> <span class="va">x</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, <span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu">D</span><span class="op">(</span><span class="va">g</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span>                     <span class="co"># 2x2 Jacobian</span></span></span>
+<span class="r-in"><span><span class="fu">D</span><span class="op">(</span><span class="va">g</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      [,1] [,2]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1,]    3    2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [2,]    4    0</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Composition: D(D(f)) == D(f, order = 2)</span></span></span>
 <span class="r-in"><span><span class="va">Df</span> <span class="op">&lt;-</span> <span class="fu">D</span><span class="op">(</span><span class="va">f</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">DDf</span> <span class="op">&lt;-</span> <span class="fu">D</span><span class="op">(</span><span class="va">Df</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu">DDf</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span>                      <span class="co"># same as D(f, c(3,4), order=2)</span></span></span>
+<span class="r-in"><span><span class="fu">DDf</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      [,1] [,2]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1,]    8    6</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [2,]    6    0</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># D inside a differentiated function: d/dx [x * d/dz (x * z)] = 2x</span></span></span>
+<span class="r-in"><span><span class="fu">D</span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">*</span> <span class="fu">D</span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">z</span><span class="op">)</span> <span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">*</span> <span class="va">z</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="fl">1</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 6</span>
 </code></pre></div>
     </div>
   </div>

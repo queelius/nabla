@@ -17,7 +17,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">nabla</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.7.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.8.0</span>
       </span>
     </div>
 
@@ -69,6 +69,31 @@
       <small>Source: <a href="https://github.com/queelius/nabla/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="page-header" data-toc-text="0.8.0" id="nabla-080">nabla 0.8.0<a class="anchor" aria-label="anchor" href="#nabla-080"></a></h2>
+<p>Several functions returned wrong derivatives without a warning. If you used one of the patterns below, recompute.</p>
+<ul><li>
+<code><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum()</a></code> over a data vector did not add up the observations. In a log-likelihood such as <code>sum(shape * log(rate) - rate * y + ...)</code>, <code><a href="../reference/hessian.html">hessian()</a></code> could be too small by a factor of the sample size, which makes standard errors too large by its square root. Recompute any Hessian or standard error from a function that combined parameters with a data vector inside <code><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum()</a></code>. Loops over observations and formulas in sufficient statistics were correct. <code><a href="https://rdrr.io/r/base/prod.html" class="external-link">prod()</a></code>, <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min()</a></code>, <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max()</a></code>, <code><a href="https://rdrr.io/r/base/range.html" class="external-link">range()</a></code> and <code><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cumsum()</a></code> had the same fault, and <code><a href="https://rdrr.io/r/base/length.html" class="external-link">length()</a></code> of such a dual now counts its observations.</li>
+<li>
+<code><a href="../reference/D.html">D()</a></code> used inside a function that is itself being differentiated mixed up the two derivatives when the inner function used the outer variable. For example, <code>D(function(x) x[1] * D(function(z) x[1] + z[1], 1), 1)</code> gave 2 instead of 1. Each <code><a href="../reference/D.html">D()</a></code> and <code><a href="../reference/differentiate_n.html">differentiate_n()</a></code> call now keeps its own perturbation. Recompute results from such functions. <code>D(D(f))</code> and <code>order = k</code> were not affected.</li>
+<li>Combining a <code><a href="../reference/dual_variable.html">dual_variable()</a></code> with the variable of a running <code><a href="../reference/D.html">D()</a></code> is now an error. It could return a wrong number.</li>
+<li>A data value of 0 raised to a power that is being differentiated gave <code>NaN</code>. It now contributes 0 when the exponent is positive, which is the limit. For example, <code>D(function(x) sum(c(0, 1, 2)^x[1]), 1.5)</code> works. Exponents of 0 or less still give an infinite or <code>NaN</code> derivative. See “Powers of zero” in <code><a href="../reference/dual-arithmetic.html">?"dual-arithmetic"</a></code>.</li>
+<li>
+<code>%%</code> ignored the derivative with respect to the divisor.</li>
+<li>
+<code><a href="../reference/lbeta.html">lbeta()</a></code>, <code><a href="../reference/beta.html">beta()</a></code> and <code><a href="../reference/psigamma.html">psigamma()</a></code> failed from second order, and <code><a href="https://rdrr.io/r/base/Special.html" class="external-link">lgamma()</a></code> from fifth. All orders now work.</li>
+<li>Derivatives of quotients no longer lose digits or become <code>NaN</code> when the square of the denominator underflows or overflows, as in mixture weights.</li>
+<li>A function that returns one value per observation now gives the full Jacobian. Some of these gave a single row.</li>
+<li>At a dual point, <code>D(f, x)</code> for a scalar-valued <code>f</code> returns a <code>dual_vector</code> instead of a list, so its elements can be used as <code>D(f, x)[1]</code>.</li>
+<li>Corrected claims in the introduction vignette and README about which R functions can be differentiated.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="page-header" data-toc-text="0.7.2" id="nabla-072">nabla 0.7.2<small>2026-10-28</small><a class="anchor" aria-label="anchor" href="#nabla-072"></a></h2>
+<ul><li>Fixed zero powers at zero and higher derivatives of polynomials at the origin, which previously produced <code>NaN</code> after the polynomial degree.</li>
+<li>Preserved higher-order exponent derivatives when their first derivative vanishes, by checking all nested dual components before simplifying.</li>
+<li>Fixed <code><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cummax()</a></code> and <code><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cummin()</a></code> on scalar dual numbers to propagate the identity derivative. Unsupported vector-valued dual inputs now error.</li>
+<li>Clarified supported operations, floating-point limitations, and the dimension/order cost of derivative tensors in the README and metadata.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="page-header" data-toc-text="0.7.0" id="nabla-070">nabla 0.7.0<a class="anchor" aria-label="anchor" href="#nabla-070"></a></h2>
 <ul><li>Added vignette “Higher-Order MLE Analysis” demonstrating third-order derivative tensors (<code>D(f, x, order = 3)</code>) for computing asymptotic skewness of Gamma MLEs, with Monte Carlo validation.</li>

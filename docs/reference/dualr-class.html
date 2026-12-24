@@ -21,7 +21,7 @@ derivatives."><!-- mathjax --><script src="https://cdnjs.cloudflare.com/ajax/lib
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">nabla</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.7.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.8.0</span>
       </span>
     </div>
 
@@ -95,6 +95,13 @@ or another dual for higher-order.</p></dd>
 <dt><code>deriv</code></dt>
 <dd><p>The tangent (derivative) component. Numeric for first-order
 duals, or another dual for higher-order.</p></dd>
+
+
+<dt><code>tag</code></dt>
+<dd><p>Internal label saying which differentiation this
+\(\varepsilon\) belongs to. Each evaluation of <code><a href="D.html">D</a></code> or
+<code><a href="differentiate_n.html">differentiate_n</a></code> uses its own label, so that nested
+derivatives do not mix.</p></dd>
 
 
 </dl></div>

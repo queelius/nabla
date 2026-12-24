@@ -32,7 +32,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">nabla</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.7.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.8.0</span>
       </span>
     </div>
 
@@ -116,9 +116,9 @@ derivative tensor. Gradients
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k = 1</annotation></semantics></math>)
 and Hessians
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">k = 2</annotation></semantics></math>)
-are standard tools for maximum likelihood estimation. But third-order
-derivatives unlock additional diagnostic information — in particular,
-the <strong>asymptotic skewness</strong> of the MLE.</p>
+are standard MLE tools. Third-order derivatives unlock additional
+diagnostic information — in particular, the <strong>asymptotic
+skewness</strong> of the MLE.</p>
 <p>This vignette demonstrates <code>D(f, x, order = 3)</code> on a Gamma
 MLE problem, computing:</p>
 <ol style="list-style-type: decimal">
@@ -134,19 +134,19 @@ array)</li>
 <div class="section level2">
 <h2 id="the-gamma-model">The Gamma model<a class="anchor" aria-label="anchor" href="#the-gamma-model"></a>
 </h2>
-<p>We observe
+<p>Given
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>∼</mo><mtext mathvariant="normal">Gamma</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>,</mo><mi>β</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">x_1, \ldots, x_n \sim \text{Gamma}(\alpha, \beta)</annotation></semantics></math>
 with shape
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\alpha &gt; 0</annotation></semantics></math>
 and rate
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\beta &gt; 0</annotation></semantics></math>.
-The log-likelihood, written in terms of sufficient statistics
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\beta &gt; 0</annotation></semantics></math>,
+the log-likelihood in terms of sufficient statistics
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mn>1</mn></msub><mo>=</mo><mo>∑</mo><mo>log</mo><msub><mi>x</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">S_1 = \sum \log x_i</annotation></semantics></math>
 and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mn>2</mn></msub><mo>=</mo><mo>∑</mo><msub><mi>x</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">S_2 = \sum x_i</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mn>2</mn></msub><mo>=</mo><mo>∑</mo><msub><mi>x</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">S_2 = \sum x_i</annotation></semantics></math>
 is:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>ℓ</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>,</mo><mi>β</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>n</mi><mi>α</mi><mo>log</mo><mi>β</mi><mo>−</mo><mi>n</mi><mo>log</mo><mi>Γ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>S</mi><mn>1</mn></msub><mo>−</mo><mi>β</mi><msub><mi>S</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\ell(\alpha, \beta) = n\alpha\log\beta - n\log\Gamma(\alpha) + (\alpha - 1)S_1 - \beta S_2</annotation></semantics></math></p>
-<p>This model is ideal for demonstrating third-order AD because:</p>
+<p>This model is ideal for third-order AD because:</p>
 <ul>
 <li>It involves <code>lgamma</code>, exercising <code>nabla</code>’s
 special function support</li>
@@ -178,7 +178,7 @@ not the data (observed information = expected information)</li>
 <div class="section level2">
 <h2 id="finding-the-mle">Finding the MLE<a class="anchor" aria-label="anchor" href="#finding-the-mle"></a>
 </h2>
-<p>We use <code>optim</code> with AD gradients to find the MLE:</p>
+<p><code>optim</code> with AD gradients finds the MLE:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/optim.html" class="external-link">optim</a></span><span class="op">(</span></span>
 <span>  par <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>,</span>
@@ -233,7 +233,7 @@ is trigamma</li>
 <span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">2</span>, byrow <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Max |AD - analytical| in J:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">J</span> <span class="op">-</span> <span class="va">J_analytical</span><span class="op">)</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Max |AD - analytical| in J: 0</span></span></code></pre></div>
+<span><span class="co">#&gt; Max |AD - analytical| in J: 2.842171e-14</span></span></code></pre></div>
 <p>Standard errors from the inverse information:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">J_inv</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/solve.html" class="external-link">solve</a></span><span class="op">(</span><span class="va">J</span><span class="op">)</span></span>
@@ -246,12 +246,12 @@ is trigamma</li>
 <div class="section level2">
 <h2 id="third-order-derivative-tensor">Third-order derivative tensor<a class="anchor" aria-label="anchor" href="#third-order-derivative-tensor"></a>
 </h2>
-<p>The real payoff of <code>D(f, x, order = 3)</code> is the third-order
-derivative tensor
+<p><code>D(f, x, order = 3)</code> returns the third-order derivative
+tensor
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mrow><mi>r</mi><mi>s</mi><mi>t</mi></mrow></msub><mo>=</mo><msup><mi>∂</mi><mn>3</mn></msup><mo>ℓ</mo><mi>/</mi><mi>∂</mi><msub><mi>θ</mi><mi>r</mi></msub><mi>∂</mi><msub><mi>θ</mi><mi>s</mi></msub><mi>∂</mi><msub><mi>θ</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">T_{rst} = \partial^3 \ell / \partial\theta_r\partial\theta_s\partial\theta_t</annotation></semantics></math>.
 For a two-parameter model, this is a
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>×</mo><mn>2</mn><mo>×</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">2 \times 2 \times 2</annotation></semantics></math>
-array with 8 entries (though symmetry reduces the distinct values).</p>
+array with 8 entries (symmetry reduces the distinct values).</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">T3</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/D.html">D</a></span><span class="op">(</span><span class="va">ll_gamma</span>, <span class="va">theta_hat</span>, order <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="va">T3</span></span>
@@ -367,8 +367,8 @@ rate parameters, which are bounded below by zero.</p>
 <div class="section level2">
 <h2 id="monte-carlo-validation">Monte Carlo validation<a class="anchor" aria-label="anchor" href="#monte-carlo-validation"></a>
 </h2>
-<p>We validate the theoretical skewness by simulating many datasets and
-computing the MLE for each.</p>
+<p>Validating the theoretical skewness by simulating many datasets and
+computing the MLE for each:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">skewness</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>; <span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/sd.html" class="external-link">sd</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
@@ -419,10 +419,10 @@ computation and the asymptotic skewness formula.</p>
 <div class="section level2">
 <h2 id="visualizing-mle-asymmetry">Visualizing MLE asymmetry<a class="anchor" aria-label="anchor" href="#visualizing-mle-asymmetry"></a>
 </h2>
-<p>The histograms show the sampling distribution of the MLEs, with the
-asymmetric shape predicted by the skewness analysis:</p>
+<p>The sampling distributions of the MLEs show the asymmetric shape
+predicted by the skewness analysis:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">oldpar</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># alpha_hat</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/hist.html" class="external-link">hist</a></span><span class="op">(</span><span class="va">alpha_hats</span>, breaks <span class="op">=</span> <span class="fl">50</span>, freq <span class="op">=</span> <span class="cn">FALSE</span>, col <span class="op">=</span> <span class="st">"grey85"</span>, border <span class="op">=</span> <span class="st">"grey60"</span>,</span>
@@ -448,6 +448,8 @@ asymmetric shape predicted by the skewness analysis:</p>
 <span>       col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"steelblue"</span>, <span class="st">"firebrick"</span><span class="op">)</span>, lty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, lwd <span class="op">=</span> <span class="fl">2</span>,</span>
 <span>       bty <span class="op">=</span> <span class="st">"n"</span>, cex <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span></span></code></pre></div>
 <p><img src="mle-skewness_files/figure-html/fig-mle-histograms-1.png" class="r-plt" width="672"></p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">oldpar</span><span class="op">)</span></span></code></pre></div>
 <p>The right tail is visibly heavier than the left, consistent with the
 positive skewness values. The normal approximation (blue curve) misses
 this asymmetry — which is precisely what third-order derivative analysis

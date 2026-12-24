@@ -20,7 +20,7 @@ calculus rules (sum, product, quotient, power, chain)."><!-- mathjax --><script 
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">nabla</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.7.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.8.0</span>
       </span>
     </div>
 
@@ -135,6 +135,15 @@ calculus rules (sum, product, quotient, power, chain).</p>
 <span><span class="co"># S4 method for class 'numeric,dualr'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/methods/S4groupGeneric.html" class="external-link">Ops</a></span><span class="op">(</span><span class="va">e1</span>, <span class="va">e2</span><span class="op">)</span></span>
 <span></span>
+<span><span class="co"># S4 method for class 'dual_vector,ANY'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/methods/S4groupGeneric.html" class="external-link">Ops</a></span><span class="op">(</span><span class="va">e1</span>, <span class="va">e2</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S4 method for class 'ANY,dual_vector'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/methods/S4groupGeneric.html" class="external-link">Ops</a></span><span class="op">(</span><span class="va">e1</span>, <span class="va">e2</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S4 method for class 'dual_vector,dual_vector'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/methods/S4groupGeneric.html" class="external-link">Ops</a></span><span class="op">(</span><span class="va">e1</span>, <span class="va">e2</span><span class="op">)</span></span>
+<span></span>
 <span><span class="co"># S4 method for class 'dualr,missing'</span></span>
 <span><span class="va">e1</span> <span class="op">+</span> <span class="va">e2</span></span>
 <span></span>
@@ -161,27 +170,44 @@ calculus rules (sum, product, quotient, power, chain).</p>
     <h2>Value</h2>
     <p>A <code>dual</code> for arithmetic ops; logical for comparisons.</p>
     </div>
+    <div id="powers-of-zero">
+    <h2>Powers of zero</h2>
+
+
+<p><code>0^k</code> has derivative 0 with respect to <code>k</code> at every order when
+<code>k &gt; 0</code>, so a data value of 0 can be raised to a power that is being
+estimated. At <code>k &lt;= 0</code> there is no finite derivative, and the result is
+infinite or <code>NaN</code>. If the base is itself a dual, one that is 0 and has
+derivative 0 is taken to be constant when the exponent is being
+differentiated.</p>
+<p>Derivatives with respect to the base can still be <code>NaN</code> at 0. For
+<code>(y / x[2])^x[1]</code> with <code>y = 0</code>, this happens in the gradient when
+the exponent is below 1 and in the Hessian when it is below 2. Write
+<code>y^x[1] / x[2]^x[1]</code> instead, which has no such problem.</p>
+    </div>
 
     <div id="ref-examples">
     <h2>Examples</h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="dual_variable.html">dual_variable</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="dual_variable.html">dual_variable</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Arithmetic</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="value.html">value</a></span><span class="op">(</span><span class="va">x</span> <span class="op">+</span> <span class="va">y</span><span class="op">)</span>   <span class="co"># 7</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="value.html">value</a></span><span class="op">(</span><span class="va">x</span> <span class="op">+</span> <span class="va">y</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 7</span>
-<span class="r-in"><span><span class="fu"><a href="deriv.html">deriv</a></span><span class="op">(</span><span class="va">x</span> <span class="op">*</span> <span class="va">x</span><span class="op">)</span>   <span class="co"># 6 (= 2 * 3)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="deriv.html">deriv</a></span><span class="op">(</span><span class="va">x</span> <span class="op">*</span> <span class="va">x</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 6</span>
-<span class="r-in"><span><span class="fu"><a href="value.html">value</a></span><span class="op">(</span><span class="va">x</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span>     <span class="co"># 9</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="value.html">value</a></span><span class="op">(</span><span class="va">x</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 9</span>
-<span class="r-in"><span><span class="fu"><a href="deriv.html">deriv</a></span><span class="op">(</span><span class="va">x</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span>     <span class="co"># 6</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="deriv.html">deriv</a></span><span class="op">(</span><span class="va">x</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 6</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Comparison (uses values only)</span></span></span>
-<span class="r-in"><span><span class="va">x</span> <span class="op">&lt;</span> <span class="va">y</span>   <span class="co"># TRUE</span></span></span>
+<span class="r-in"><span><span class="va">x</span> <span class="op">&lt;</span> <span class="va">y</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
-<span class="r-in"><span><span class="va">x</span> <span class="op">==</span> <span class="va">y</span>  <span class="co"># FALSE</span></span></span>
+<span class="r-in"><span><span class="va">x</span> <span class="op">==</span> <span class="va">y</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># A zero in the data and an unknown exponent</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="D.html">D</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">^</span><span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span>, <span class="fl">1.5</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1.960516</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

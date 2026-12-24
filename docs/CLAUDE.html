@@ -17,7 +17,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="index.html">nabla</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.7.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.8.0</span>
       </span>
     </div>
 
@@ -73,7 +73,7 @@
 <p>This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.</p>
 <div class="section level2">
 <h2 id="what-this-is">What This Is<a class="anchor" aria-label="anchor" href="#what-this-is"></a></h2>
-<p><code>nabla</code> is an R package for exact automatic differentiation. It provides exact derivatives at machine precision through any R code (loops, branches, control flow) via operator overloading on S4 dual number classes.</p>
+<p><code>nabla</code> is an R package for automatic differentiation via operator overloading on S4 dual number classes. Functions must use supported scalar operations; loops and executed branches can compose those operations. Arbitrary compiled functions and matrix operations are not supported. Derivatives avoid finite difference truncation error but remain subject to floating-point rounding and conditioning.</p>
 </div>
 <div class="section level2">
 <h2 id="build--test-commands">Build &amp; Test Commands<a class="anchor" aria-label="anchor" href="#build--test-commands"></a></h2>
@@ -102,7 +102,7 @@
 <h3 id="s4-class-hierarchy">S4 Class Hierarchy<a class="anchor" aria-label="anchor" href="#s4-class-hierarchy"></a></h3>
 <p>Two S4 classes defined in <code>R/dual-class.R</code>:</p>
 <ul><li>
-<strong><code>dualr</code></strong>: Core dual number with <code>value</code> (ANY) and <code>deriv</code> (ANY) slots. Both slots accept numeric OR another <code>dualr</code> object, enabling nesting for higher-order derivatives.</li>
+<strong><code>dualr</code></strong>: Core dual number with <code>value</code> (ANY) and <code>deriv</code> (ANY) slots. Both slots accept numeric OR another <code>dualr</code> object, enabling nesting for higher-order derivatives. A third slot, <code>tag</code>, says which differentiation the epsilon belongs to (see Perturbation Tags).</li>
 <li>
 <strong><code>dual_vector</code></strong>: List-based container of <code>dualr</code> objects for multi-parameter functions. Supports <code>[</code> and <code>[[</code> indexing so user code can write <code>theta[1]</code>, <code>theta[2]</code>.</li>
 </ul></div>
@@ -146,6 +146,17 @@
 </li>
 <li>Second-order derivatives nest duals: <code>dual(dual(x, 1), dual(1, 0))</code> — after evaluation, <code>deriv(deriv(result))</code> gives f’’(x)</li>
 </ul></div>
+<div class="section level3">
+<h3 id="perturbation-tags">Perturbation Tags<a class="anchor" aria-label="anchor" href="#perturbation-tags"></a></h3>
+<p><code>D</code> inside a differentiated function needs a separate epsilon for each derivative, or the answer is finite and wrong. Every <code>.eval_D()</code> and <code><a href="reference/differentiate_n.html">differentiate_n()</a></code> call takes a new, larger tag. The comment block in <code>dual-class.R</code> gives the rules. When adding an operation:</p>
+<ul><li>Pass the operand’s tag to <code>.dual(value, deriv, tag)</code>. The default tag 0 (untagged) is only for <code><a href="reference/dual.html">dual()</a></code> and constants.</li>
+<li>A two-dual method must start with <code>if (e1@tag != e2@tag) return(.with_common_tag(op, e1, e2))</code>, which makes the older dual a constant.</li>
+<li>Recurse through nabla’s own generics, never <code>base::f()</code>, or second derivatives fail.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="vector-leaves">Vector Leaves<a class="anchor" aria-label="anchor" href="#vector-leaves"></a></h3>
+<p>Arithmetic with a data vector leaves numeric vectors inside a dual, and some leaves stay length 1 because R would recycle them. Reductions must recycle every leaf to <code>.dual_length(x)</code> first (<code>.map_leaves()</code>, <code>.dual_elements()</code>).</p>
+</div>
 <div class="section level3">
 <h3 id="multi-parameter-derivatives">Multi-Parameter Derivatives<a class="anchor" aria-label="anchor" href="#multi-parameter-derivatives"></a></h3>
 <p><code>D(f)</code> is the composable total derivative operator. It returns the derivative of <code>f</code> as a new function; <code>D(D(f))</code> composes for higher-order derivative tensors. Each application of <code>D</code> runs <code>p</code> forward passes (one per input dimension) using <code>.make_dual_vector()</code> for seeding. <code><a href="reference/gradient.html">gradient()</a></code>, <code><a href="reference/hessian.html">hessian()</a></code>, and <code><a href="reference/jacobian.html">jacobian()</a></code> are thin wrappers: <code>gradient(f, x)</code> = <code>D(f, x)</code>, <code>hessian(f, x)</code> = <code>D(f, x, order=2)</code>, <code>jacobian(f, x)</code> = <code>D(f, x)</code>.</p>

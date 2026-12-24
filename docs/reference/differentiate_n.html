@@ -18,7 +18,7 @@ returning the function value and all derivatives from 1 to n."><!-- mathjax --><
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">nabla</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.7.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.8.0</span>
       </span>
     </div>
 
@@ -104,8 +104,7 @@ returning the function value and all derivatives from 1 to <code>n</code>.</p>
 
     <div id="ref-examples">
     <h2>Examples</h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># All derivatives of sin(x) at x = pi/4</span></span></span>
-<span class="r-in"><span><span class="fu">differentiate_n</span><span class="op">(</span><span class="va">sin</span>, <span class="va">pi</span><span class="op">/</span><span class="fl">4</span>, order <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">differentiate_n</span><span class="op">(</span><span class="va">sin</span>, <span class="va">pi</span><span class="op">/</span><span class="fl">4</span>, order <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.7071068</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -121,11 +120,6 @@ returning the function value and all derivatives from 1 to <code>n</code>.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $d4</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.7071068</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-in"><span><span class="co"># $value = sin(pi/4)</span></span></span>
-<span class="r-in"><span><span class="co"># $d1 = cos(pi/4)</span></span></span>
-<span class="r-in"><span><span class="co"># $d2 = -sin(pi/4)</span></span></span>
-<span class="r-in"><span><span class="co"># $d3 = -cos(pi/4)</span></span></span>
-<span class="r-in"><span><span class="co"># $d4 = sin(pi/4)</span></span></span>
 </code></pre></div>
     </div>
   </div>

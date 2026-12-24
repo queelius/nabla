@@ -32,7 +32,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">nabla</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.7.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.8.0</span>
       </span>
     </div>
 
@@ -107,20 +107,283 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;     D, deriv</span></span></code></pre></div>
 <div class="section level2">
-<h2 id="what-are-dual-numbers">What are dual numbers?<a class="anchor" aria-label="anchor" href="#what-are-dual-numbers"></a>
+<h2 id="what-is-nabla">What is nabla?<a class="anchor" aria-label="anchor" href="#what-is-nabla"></a>
 </h2>
-<p>A <strong>dual number</strong> has the form
+<p><code>nabla</code> differentiates R functions written with supported
+arithmetic and mathematical operations. It uses no symbolic algebra and
+no finite-difference grid, so results are limited only by floating-point
+rounding. Pass a function and a point to <code><a href="../reference/D.html">D()</a></code>, and you get
+the derivative:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">^</span><span class="fl">2</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/D.html">D</a></span><span class="op">(</span><span class="va">f</span>, <span class="va">pi</span> <span class="op">/</span> <span class="fl">4</span><span class="op">)</span>   <span class="co"># exact first derivative at pi/4</span></span>
+<span><span class="co">#&gt; [1] 2.277903</span></span></code></pre></div>
+<p>Functions passed to <code><a href="../reference/D.html">D()</a></code> use <code>x[1]</code>,
+<code>x[2]</code>, … indexing — the same convention as R’s
+<code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">optim()</a></code>. For multi-parameter functions,
+<code><a href="../reference/gradient.html">gradient()</a></code>, <code><a href="../reference/hessian.html">hessian()</a></code>, and
+<code><a href="../reference/jacobian.html">jacobian()</a></code> provide the standard objects of calculus:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">^</span><span class="fl">2</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/gradient.html">gradient</a></span><span class="op">(</span><span class="va">g</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span>   <span class="co"># c(4, 4)</span></span>
+<span><span class="co">#&gt; [1] 4 4</span></span>
+<span><span class="fu"><a href="../reference/hessian.html">hessian</a></span><span class="op">(</span><span class="va">g</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span>    <span class="co"># 2x2 Hessian matrix</span></span>
+<span><span class="co">#&gt;      [,1] [,2]</span></span>
+<span><span class="co">#&gt; [1,]    2    4</span></span>
+<span><span class="co">#&gt; [2,]    4    4</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="quick-start">Quick start<a class="anchor" aria-label="anchor" href="#quick-start"></a>
+</h2>
+<p>The <code>D</code> operator is the core of <code>nabla</code>.
+Applied once, it gives the first derivative. Applied twice (via
+<code>order = 2</code>), it gives the second derivative:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">^</span><span class="fl">2</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># First derivative: f'(x) = 2x + cos(x)</span></span>
+<span><span class="fu"><a href="../reference/D.html">D</a></span><span class="op">(</span><span class="va">f</span>, <span class="va">pi</span> <span class="op">/</span> <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 2.277903</span></span>
+<span></span>
+<span><span class="co"># Verify against the analytical formula</span></span>
+<span><span class="fl">2</span> <span class="op">*</span> <span class="op">(</span><span class="va">pi</span> <span class="op">/</span> <span class="fl">4</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">cos</a></span><span class="op">(</span><span class="va">pi</span> <span class="op">/</span> <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 2.277903</span></span>
+<span></span>
+<span><span class="co"># Second derivative: f''(x) = 2 - sin(x)</span></span>
+<span><span class="fu"><a href="../reference/D.html">D</a></span><span class="op">(</span><span class="va">f</span>, <span class="va">pi</span> <span class="op">/</span> <span class="fl">4</span>, order <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="co">#&gt;          [,1]</span></span>
+<span><span class="co">#&gt; [1,] 1.292893</span></span></code></pre></div>
+<p><code><a href="../reference/gradient.html">gradient()</a></code> is equivalent to <code>D(f, x)</code> for
+scalar-valued functions:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/gradient.html">gradient</a></span><span class="op">(</span><span class="va">f</span>, <span class="va">pi</span> <span class="op">/</span> <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 2.277903</span></span></code></pre></div>
+<p>The function and its AD-computed derivative over
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">[</mo><mn>0</mn><mo>,</mo><mn>2</mn><mi>π</mi><mo stretchy="true" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[0, 2\pi]</annotation></semantics></math>,
+with the evaluation point
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mi>π</mi><mi>/</mi><mn>4</mn></mrow><annotation encoding="application/x-tex">x = \pi/4</annotation></semantics></math>
+marked:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">^</span><span class="fl">2</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">xs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">2</span> <span class="op">*</span> <span class="va">pi</span>, length.out <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Compute f(x) and f'(x) at each grid point using D()</span></span>
+<span><span class="va">fx</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">xs</span>, <span class="kw">function</span><span class="op">(</span><span class="va">xi</span><span class="op">)</span> <span class="fu">f</span><span class="op">(</span><span class="va">xi</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">fpx</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">xs</span>, <span class="kw">function</span><span class="op">(</span><span class="va">xi</span><span class="op">)</span> <span class="fu"><a href="../reference/D.html">D</a></span><span class="op">(</span><span class="va">f</span>, <span class="va">xi</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Mark the evaluation point x = pi/4</span></span>
+<span><span class="va">x_mark</span> <span class="op">&lt;-</span> <span class="va">pi</span> <span class="op">/</span> <span class="fl">4</span></span>
+<span></span>
+<span><span class="va">oldpar</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">xs</span>, <span class="va">fx</span>, type <span class="op">=</span> <span class="st">"l"</span>, col <span class="op">=</span> <span class="st">"steelblue"</span>, lwd <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>     xlab <span class="op">=</span> <span class="st">"x"</span>, ylab <span class="op">=</span> <span class="st">"y"</span>,</span>
+<span>     main <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="fu">f</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">==</span> <span class="va">x</span><span class="op">^</span><span class="fl">2</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">~</span> <span class="st">"and its derivative"</span><span class="op">)</span>,</span>
+<span>     ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">fx</span>, <span class="va">fpx</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">xs</span>, <span class="va">fpx</span>, col <span class="op">=</span> <span class="st">"firebrick"</span>, lwd <span class="op">=</span> <span class="fl">2</span>, lty <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">x_mark</span>, <span class="fu">f</span><span class="op">(</span><span class="va">x_mark</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fl">19</span>, col <span class="op">=</span> <span class="st">"steelblue"</span>, cex <span class="op">=</span> <span class="fl">1.3</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">x_mark</span>, <span class="fu"><a href="../reference/D.html">D</a></span><span class="op">(</span><span class="va">f</span>, <span class="va">x_mark</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fl">19</span>, col <span class="op">=</span> <span class="st">"firebrick"</span>, cex <span class="op">=</span> <span class="fl">1.3</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>v <span class="op">=</span> <span class="va">x_mark</span>, col <span class="op">=</span> <span class="st">"grey60"</span>, lty <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topleft"</span>, legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"f(x)"</span>, <span class="st">"f'(x) via AD"</span><span class="op">)</span>,</span>
+<span>       col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"steelblue"</span>, <span class="st">"firebrick"</span><span class="op">)</span>, lty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, lwd <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>       bty <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="introduction_files/figure-html/fig-function-derivative-1.png" class="r-plt" width="576"></p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">oldpar</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="works-through-loops-and-branches">Works through loops and branches<a class="anchor" aria-label="anchor" href="#works-through-loops-and-branches"></a>
+</h2>
+<p><code><a href="../reference/D.html">D()</a></code> handles control flow, loops, and higher-order
+functions such as <code><a href="https://rdrr.io/r/base/funprog.html" class="external-link">Reduce()</a></code>, as long as the steps inside
+them are supported operations. Matrix products and base functions such
+as <code><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">dnorm()</a></code>, <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax()</a></code> and <code><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse()</a></code>
+are not supported and stop with an error:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># if/else branching</span></span>
+<span><span class="va">safe_log</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span> <span class="kw">else</span> <span class="op">-</span><span class="cn">Inf</span></span>
+<span><span class="op">}</span></span>
+<span><span class="fu"><a href="../reference/D.html">D</a></span><span class="op">(</span><span class="va">safe_log</span>, <span class="fl">2</span><span class="op">)</span>    <span class="co"># 1/2 = 0.5</span></span>
+<span><span class="co">#&gt; [1] 0.5</span></span>
+<span><span class="fu"><a href="../reference/D.html">D</a></span><span class="op">(</span><span class="va">safe_log</span>, <span class="op">-</span><span class="fl">1</span><span class="op">)</span>   <span class="co"># 0 (constant branch)</span></span>
+<span><span class="co">#&gt; [1] 0</span></span>
+<span></span>
+<span><span class="co"># for loop</span></span>
+<span><span class="va">poly</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">result</span> <span class="op">&lt;-</span> <span class="fl">0</span></span>
+<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">)</span> <span class="va">result</span> <span class="op">&lt;-</span> <span class="va">result</span> <span class="op">+</span> <span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">^</span><span class="va">i</span></span>
+<span>  <span class="va">result</span></span>
+<span><span class="op">}</span></span>
+<span><span class="fu"><a href="../reference/D.html">D</a></span><span class="op">(</span><span class="va">poly</span>, <span class="fl">2</span><span class="op">)</span>   <span class="co"># 1 + 2*2 + 3*4 + 4*8 + 5*16 = 129</span></span>
+<span><span class="co">#&gt; [1] 129</span></span>
+<span></span>
+<span><span class="co"># Reduce</span></span>
+<span><span class="va">f_reduce</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/funprog.html" class="external-link">Reduce</a></span><span class="op">(</span><span class="st">"+"</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">^</span><span class="va">i</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/D.html">D</a></span><span class="op">(</span><span class="va">f_reduce</span>, <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 49</span></span></code></pre></div>
+<p>More complex compositions also propagate correctly:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="op">-</span><span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">^</span><span class="fl">2</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="va">pi</span><span class="op">)</span>  <span class="co"># standard normal PDF</span></span>
+<span></span>
+<span><span class="co"># D(g, 1) should equal -x * dnorm(x) at x = 1</span></span>
+<span><span class="fu"><a href="../reference/D.html">D</a></span><span class="op">(</span><span class="va">g</span>, <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] -0.2419707</span></span>
+<span><span class="op">-</span><span class="fl">1</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">dnorm</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] -0.2419707</span></span>
+<span><span class="fu"><a href="../reference/D.html">D</a></span><span class="op">(</span><span class="va">g</span>, <span class="fl">1</span><span class="op">)</span> <span class="op">-</span> <span class="op">(</span><span class="op">-</span><span class="fl">1</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">dnorm</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span>  <span class="co"># ~0</span></span>
+<span><span class="co">#&gt; [1] 0</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="multi-parameter-functions">Multi-parameter functions<a class="anchor" aria-label="anchor" href="#multi-parameter-functions"></a>
+</h2>
+<p>For functions of several variables, <code><a href="../reference/gradient.html">gradient()</a></code> returns
+the gradient vector, <code><a href="../reference/hessian.html">hessian()</a></code> returns the Hessian matrix,
+and <code><a href="../reference/jacobian.html">jacobian()</a></code> handles vector-valued functions:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Gradient of a 2-parameter function</span></span>
+<span><span class="va">f2</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">^</span><span class="fl">2</span> <span class="op">*</span> <span class="va">x</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span></span>
+<span><span class="fu"><a href="../reference/gradient.html">gradient</a></span><span class="op">(</span><span class="va">f2</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span>  <span class="co"># c(2*3*4, 3^2) = c(24, 9)</span></span>
+<span><span class="co">#&gt; [1] 24  9</span></span>
+<span></span>
+<span><span class="co"># Hessian</span></span>
+<span><span class="fu"><a href="../reference/hessian.html">hessian</a></span><span class="op">(</span><span class="va">f2</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;      [,1] [,2]</span></span>
+<span><span class="co">#&gt; [1,]    8    6</span></span>
+<span><span class="co">#&gt; [2,]    6    0</span></span>
+<span></span>
+<span><span class="co"># Jacobian of a vector-valued function</span></span>
+<span><span class="va">f_vec</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">*</span> <span class="va">x</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, <span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">^</span><span class="fl">2</span> <span class="op">+</span> <span class="va">x</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/jacobian.html">jacobian</a></span><span class="op">(</span><span class="va">f_vec</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;      [,1] [,2]</span></span>
+<span><span class="co">#&gt; [1,]    4    3</span></span>
+<span><span class="co">#&gt; [2,]    6    1</span></span></code></pre></div>
+<p>The <code>D</code> operator composes for higher-order derivatives.
+<code>D(f, x, order = 2)</code> returns the Hessian;
+<code>D(f, x, order = 3)</code> returns a third-order tensor:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">f2</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">^</span><span class="fl">2</span> <span class="op">*</span> <span class="va">x</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span></span>
+<span><span class="fu"><a href="../reference/D.html">D</a></span><span class="op">(</span><span class="va">f2</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">4</span><span class="op">)</span>, order <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>           <span class="co"># Hessian</span></span>
+<span><span class="co">#&gt;      [,1] [,2]</span></span>
+<span><span class="co">#&gt; [1,]    8    6</span></span>
+<span><span class="co">#&gt; [2,]    6    0</span></span>
+<span><span class="fu"><a href="../reference/D.html">D</a></span><span class="op">(</span><span class="va">f2</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">4</span><span class="op">)</span>, order <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>           <span class="co"># 2x2x2 third-order tensor</span></span>
+<span><span class="co">#&gt; , , 1</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;      [,1] [,2]</span></span>
+<span><span class="co">#&gt; [1,]    0    2</span></span>
+<span><span class="co">#&gt; [2,]    2    0</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; , , 2</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;      [,1] [,2]</span></span>
+<span><span class="co">#&gt; [1,]    2    0</span></span>
+<span><span class="co">#&gt; [2,]    0    0</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="quick-comparison-three-ways-to-differentiate">Quick comparison: three ways to differentiate<a class="anchor" aria-label="anchor" href="#quick-comparison-three-ways-to-differentiate"></a>
+</h2>
+<p>Three methods for computing the derivative of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msup><mi>x</mi><mn>3</mn></msup><mo>sin</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f(x) = x^3 \sin(x)</annotation></semantics></math>
+at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">x = 2</annotation></semantics></math>:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">^</span><span class="fl">3</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">f_num</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">^</span><span class="fl">3</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>  <span class="co"># plain numeric version</span></span>
+<span></span>
+<span><span class="va">x0</span> <span class="op">&lt;-</span> <span class="fl">2</span></span>
+<span></span>
+<span><span class="co"># 1. Analytical: f'(x) = 3x^2 sin(x) + x^3 cos(x)</span></span>
+<span><span class="va">analytical</span> <span class="op">&lt;-</span> <span class="fl">3</span> <span class="op">*</span> <span class="va">x0</span><span class="op">^</span><span class="fl">2</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">x0</span><span class="op">)</span> <span class="op">+</span> <span class="va">x0</span><span class="op">^</span><span class="fl">3</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">cos</a></span><span class="op">(</span><span class="va">x0</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># 2. Finite differences</span></span>
+<span><span class="va">h</span> <span class="op">&lt;-</span> <span class="fl">1e-8</span></span>
+<span><span class="va">finite_diff</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="fu">f_num</span><span class="op">(</span><span class="va">x0</span> <span class="op">+</span> <span class="va">h</span><span class="op">)</span> <span class="op">-</span> <span class="fu">f_num</span><span class="op">(</span><span class="va">x0</span> <span class="op">-</span> <span class="va">h</span><span class="op">)</span><span class="op">)</span> <span class="op">/</span> <span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="va">h</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># 3. Automatic differentiation</span></span>
+<span><span class="va">ad_result</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/D.html">D</a></span><span class="op">(</span><span class="va">f</span>, <span class="va">x0</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Compare</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Analytical"</span>, <span class="st">"Finite Diff"</span>, <span class="st">"AD (nabla)"</span><span class="op">)</span>,</span>
+<span>  derivative <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">analytical</span>, <span class="va">finite_diff</span>, <span class="va">ad_result</span><span class="op">)</span>,</span>
+<span>  error_vs_analytical <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">finite_diff</span> <span class="op">-</span> <span class="va">analytical</span>, <span class="va">ad_result</span> <span class="op">-</span> <span class="va">analytical</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt;        method derivative error_vs_analytical</span></span>
+<span><span class="co">#&gt; 1  Analytical   7.582394         0.00000e+00</span></span>
+<span><span class="co">#&gt; 2 Finite Diff   7.582394        -1.17109e-07</span></span>
+<span><span class="co">#&gt; 3  AD (nabla)   7.582394         0.00000e+00</span></span></code></pre></div>
+<p>The AD result matches the analytical derivative to machine precision
+— zero error — because dual-number arithmetic propagates exact
+derivative rules through every operation. Finite differences, by
+contrast, introduce truncation error of order
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">O(h^2)</annotation></semantics></math>
+for central differences; here the error is roughly
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mo>−</mo><mn>7</mn></mrow></msup><annotation encoding="application/x-tex">10^{-7}</annotation></semantics></math>,
+reflecting the choice of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo>=</mo><msup><mn>10</mn><mrow><mo>−</mo><mn>8</mn></mrow></msup></mrow><annotation encoding="application/x-tex">h = 10^{-8}</annotation></semantics></math>
+(the optimal step size for double-precision central differences is
+approximately
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>ϵ</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">h</mi></mrow><mrow><mn>1</mn><mi>/</mi><mn>3</mn></mrow></msubsup><mo>≈</mo><mn>6</mn><mo>×</mo><msup><mn>10</mn><mrow><mo>−</mo><mn>6</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\epsilon_{\mathrm{mach}}^{1/3} \approx 6 \times 10^{-6}</annotation></semantics></math>,
+so our step is in the right ballpark). A bar chart makes this difference
+vivid:</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">errors</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">finite_diff</span> <span class="op">-</span> <span class="va">analytical</span>, <span class="va">ad_result</span> <span class="op">-</span> <span class="va">analytical</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co"># Use log10 scale; clamp AD error to .Machine$double.eps if exactly zero</span></span>
+<span><span class="va">errors</span><span class="op">[</span><span class="va">errors</span> <span class="op">==</span> <span class="fl">0</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">.Machine</span><span class="op">$</span><span class="va">double.eps</span></span>
+<span></span>
+<span><span class="va">oldpar</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">5</span>, <span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">bp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/barplot.html" class="external-link">barplot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log10</a></span><span class="op">(</span><span class="va">errors</span><span class="op">)</span>,</span>
+<span>              names.arg <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Finite Diff"</span>, <span class="st">"AD (nabla)"</span><span class="op">)</span>,</span>
+<span>              col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"coral"</span>, <span class="st">"steelblue"</span><span class="op">)</span>,</span>
+<span>              ylab <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">log</span><span class="op">[</span><span class="fl">10</span><span class="op">]</span> <span class="op">~</span> <span class="st">"|error|"</span><span class="op">)</span>,</span>
+<span>              main <span class="op">=</span> <span class="st">"Absolute error vs analytical derivative"</span>,</span>
+<span>              ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">16</span>, <span class="fl">0</span><span class="op">)</span>, border <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log10</a></span><span class="op">(</span><span class="va">.Machine</span><span class="op">$</span><span class="va">double.eps</span><span class="op">)</span>, lty <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="st">"grey40"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/text.html" class="external-link">text</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">bp</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log10</a></span><span class="op">(</span><span class="va">.Machine</span><span class="op">$</span><span class="va">double.eps</span><span class="op">)</span> <span class="op">+</span> <span class="fl">0.8</span>,</span>
+<span>     <span class="st">"machine epsilon"</span>, cex <span class="op">=</span> <span class="fl">0.8</span>, col <span class="op">=</span> <span class="st">"grey40"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="introduction_files/figure-html/fig-error-comparison-1.png" class="r-plt" width="480"></p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">oldpar</span><span class="op">)</span></span></code></pre></div>
+<p>This advantage becomes critical for optimization algorithms that
+depend on accurate gradients.</p>
+</div>
+<div class="section level2">
+<h2 id="why-exact-derivatives-matter">Why exact derivatives matter<a class="anchor" aria-label="anchor" href="#why-exact-derivatives-matter"></a>
+</h2>
+<p>Any optimizer can find the MLE — the point estimate is the easy part.
+What <code>nabla</code> gives you is the <strong>exact Hessian</strong>
+at the MLE, and that’s where the real statistical payoff lies.</p>
+<p>The observed information matrix
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>J</mi><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>θ</mi><mo accent="true">̂</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>−</mo><mi>H</mi><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>θ</mi><mo accent="true">̂</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">J(\hat\theta) = -H(\hat\theta)</annotation></semantics></math>
+is the negative Hessian of the log-likelihood at the MLE. Its inverse
+gives the asymptotic variance-covariance matrix:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Var</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>θ</mi><mo accent="true">̂</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mo>≈</mo><mi>J</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>θ</mi><mo accent="true">̂</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo>−</mo><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\text{Var}(\hat\theta) \approx J(\hat\theta)^{-1}</annotation></semantics></math></p>
+<p>Inaccurate Hessians mean inaccurate standard errors and confidence
+intervals. Finite-difference Hessians introduce
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">O(h^2)</annotation></semantics></math>
+error that propagates directly into your CIs. With <code>nabla</code>,
+the Hessian is exact to machine precision — so your standard errors and
+confidence intervals are as accurate as the asymptotic theory
+allows.</p>
+<p>Higher-order derivatives push further:
+<code>D(f, x, order = 3)</code> yields the third-order derivative
+tensor, which quantifies the <strong>asymptotic skewness</strong> of the
+MLE’s sampling distribution — a correction that standard Wald intervals
+miss entirely.</p>
+</div>
+<div class="section level2">
+<h2 id="how-it-works-dual-numbers">How it works: dual numbers<a class="anchor" aria-label="anchor" href="#how-it-works-dual-numbers"></a>
+</h2>
+<p>Under the hood, <code>nabla</code> uses <strong>dual numbers</strong>
+— values of the form
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>+</mo><mi>b</mi><mi>ε</mi></mrow><annotation encoding="application/x-tex">a + b\varepsilon</annotation></semantics></math>,
 where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ε</mi><annotation encoding="application/x-tex">\varepsilon</annotation></semantics></math>
-is an abstract quantity satisfying
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>ε</mi><mn>2</mn></msup><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\varepsilon^2 = 0</annotation></semantics></math>.
-This seemingly simple idea gives us exact first derivatives for
-free.</p>
-<p>When we evaluate a function
+Evaluating a function
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
 on a dual number
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>+</mo><mi>ε</mi></mrow><annotation encoding="application/x-tex">x + \varepsilon</annotation></semantics></math>:</p>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>+</mo><mi>ε</mi></mrow><annotation encoding="application/x-tex">x + \varepsilon</annotation></semantics></math>
+yields:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>+</mo><mi>ε</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mi>f</mi><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>ε</mi></mrow><annotation encoding="application/x-tex">f(x + \varepsilon) = f(x) + f'(x)\,\varepsilon</annotation></semantics></math></p>
 <p>The “value” part gives
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f(x)</annotation></semantics></math>
@@ -129,15 +392,12 @@ and the “epsilon” part gives
 computed automatically by propagating
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ε</mi><annotation encoding="application/x-tex">\varepsilon</annotation></semantics></math>
 through every arithmetic operation. This is <strong>forward-mode
-automatic differentiation (AD)</strong> — no symbolic algebra, no finite
-differences, just exact derivatives at machine precision.</p>
-</div>
-<div class="section level2">
-<h2 id="basic-usage">Basic usage<a class="anchor" aria-label="anchor" href="#basic-usage"></a>
-</h2>
-<p>Create dual numbers with <code><a href="../reference/dual.html">dual()</a></code>, or use the convenience
-constructors:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+automatic differentiation (AD)</strong>.</p>
+<p>The low-level constructors expose dual numbers directly. In this
+style, functions use bare <code>x</code> (not <code>x[1]</code>) because
+they receive a single <code>dualr</code> object rather than a
+vector:</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># A dual variable: value = 3, derivative seed = 1</span></span>
 <span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dual_variable.html">dual_variable</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/value.html">value</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
@@ -161,12 +421,8 @@ constructors:</p>
 <p>Setting <code>deriv = 1</code> means “I’m differentiating with
 respect to this variable.” Setting <code>deriv = 0</code> means “this is
 a constant.”</p>
-</div>
-<div class="section level2">
-<h2 id="arithmetic">Arithmetic<a class="anchor" aria-label="anchor" href="#arithmetic"></a>
-</h2>
 <p>All standard arithmetic operators propagate derivatives:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dual_variable.html">dual_variable</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Addition: d/dx(x + 2) = 1</span></span>
@@ -203,13 +459,9 @@ a constant.”</p>
 <span><span class="co">#&gt; [1] 27</span></span>
 <span><span class="fu"><a href="../reference/deriv.html">deriv</a></span><span class="op">(</span><span class="va">r_pow</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 27</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="math-functions">Math functions<a class="anchor" aria-label="anchor" href="#math-functions"></a>
-</h2>
 <p>All standard mathematical functions are supported, with derivatives
 computed via the chain rule:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dual_variable.html">dual_variable</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># exp: d/dx exp(x) = exp(x)</span></span>
@@ -249,83 +501,8 @@ computed via the chain rule:</p>
 <span><span class="co">#&gt; [1] 0.6931472</span></span>
 <span><span class="fu"><a href="../reference/deriv.html">deriv</a></span><span class="op">(</span><span class="va">r_lgamma</span><span class="op">)</span>     <span class="co"># digamma(3)</span></span>
 <span><span class="co">#&gt; [1] 0.9227843</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="composition">Composition<a class="anchor" aria-label="anchor" href="#composition"></a>
-</h2>
-<p>User-defined functions “just work” — no special annotation
-needed:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">^</span><span class="fl">2</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Evaluate at pi/4</span></span>
-<span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dual_variable.html">dual_variable</a></span><span class="op">(</span><span class="va">pi</span> <span class="op">/</span> <span class="fl">4</span><span class="op">)</span></span>
-<span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu">f</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/value.html">value</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span>   <span class="co"># (pi/4)^2 + sin(pi/4)</span></span>
-<span><span class="co">#&gt; [1] 1.323957</span></span>
-<span><span class="fu"><a href="../reference/deriv.html">deriv</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span>   <span class="co"># 2*(pi/4) + cos(pi/4)</span></span>
-<span><span class="co">#&gt; [1] 2.277903</span></span>
-<span></span>
-<span><span class="co"># Verify</span></span>
-<span><span class="va">analytical</span> <span class="op">&lt;-</span> <span class="fl">2</span> <span class="op">*</span> <span class="op">(</span><span class="va">pi</span> <span class="op">/</span> <span class="fl">4</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">cos</a></span><span class="op">(</span><span class="va">pi</span> <span class="op">/</span> <span class="fl">4</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/deriv.html">deriv</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span> <span class="op">-</span> <span class="va">analytical</span>  <span class="co"># ~0</span></span>
-<span><span class="co">#&gt; [1] 0</span></span></code></pre></div>
-<p>We can visualize both a function and its AD-computed derivative over
-an interval. Here we plot
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mo>sin</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f(x) = x^2 + \sin(x)</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mi>′</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>2</mn><mi>x</mi><mo>+</mo><mo>cos</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f'(x) = 2x + \cos(x)</annotation></semantics></math>
-over
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">[</mo><mn>0</mn><mo>,</mo><mn>2</mn><mi>π</mi><mo stretchy="true" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[0, 2\pi]</annotation></semantics></math>,
-marking the evaluation point
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mi>π</mi><mi>/</mi><mn>4</mn></mrow><annotation encoding="application/x-tex">x = \pi/4</annotation></semantics></math>:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">^</span><span class="fl">2</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
-<span><span class="va">xs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">2</span> <span class="op">*</span> <span class="va">pi</span>, length.out <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Compute f(x) and f'(x) at each grid point using AD</span></span>
-<span><span class="va">vals</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">xs</span>, <span class="kw">function</span><span class="op">(</span><span class="va">xi</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">r</span> <span class="op">&lt;-</span> <span class="fu">f</span><span class="op">(</span><span class="fu"><a href="../reference/dual_variable.html">dual_variable</a></span><span class="op">(</span><span class="va">xi</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="../reference/value.html">value</a></span><span class="op">(</span><span class="va">r</span><span class="op">)</span>, <span class="fu"><a href="../reference/deriv.html">deriv</a></span><span class="op">(</span><span class="va">r</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span></span>
-<span><span class="va">fx</span> <span class="op">&lt;-</span> <span class="va">vals</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span></span>
-<span><span class="va">fpx</span> <span class="op">&lt;-</span> <span class="va">vals</span><span class="op">[</span><span class="fl">2</span>, <span class="op">]</span></span>
-<span></span>
-<span><span class="co"># Mark the evaluation point x = pi/4</span></span>
-<span><span class="va">x_mark</span> <span class="op">&lt;-</span> <span class="va">pi</span> <span class="op">/</span> <span class="fl">4</span></span>
-<span><span class="va">r_mark</span> <span class="op">&lt;-</span> <span class="fu">f</span><span class="op">(</span><span class="fu"><a href="../reference/dual_variable.html">dual_variable</a></span><span class="op">(</span><span class="va">x_mark</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">xs</span>, <span class="va">fx</span>, type <span class="op">=</span> <span class="st">"l"</span>, col <span class="op">=</span> <span class="st">"steelblue"</span>, lwd <span class="op">=</span> <span class="fl">2</span>,</span>
-<span>     xlab <span class="op">=</span> <span class="st">"x"</span>, ylab <span class="op">=</span> <span class="st">"y"</span>,</span>
-<span>     main <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="fu">f</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">==</span> <span class="va">x</span><span class="op">^</span><span class="fl">2</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">~</span> <span class="st">"and its derivative"</span><span class="op">)</span>,</span>
-<span>     ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">fx</span>, <span class="va">fpx</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">xs</span>, <span class="va">fpx</span>, col <span class="op">=</span> <span class="st">"firebrick"</span>, lwd <span class="op">=</span> <span class="fl">2</span>, lty <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">x_mark</span>, <span class="fu"><a href="../reference/value.html">value</a></span><span class="op">(</span><span class="va">r_mark</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fl">19</span>, col <span class="op">=</span> <span class="st">"steelblue"</span>, cex <span class="op">=</span> <span class="fl">1.3</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">x_mark</span>, <span class="fu"><a href="../reference/deriv.html">deriv</a></span><span class="op">(</span><span class="va">r_mark</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fl">19</span>, col <span class="op">=</span> <span class="st">"firebrick"</span>, cex <span class="op">=</span> <span class="fl">1.3</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>v <span class="op">=</span> <span class="va">x_mark</span>, col <span class="op">=</span> <span class="st">"grey60"</span>, lty <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topleft"</span>, legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"f(x)"</span>, <span class="st">"f'(x) via AD"</span><span class="op">)</span>,</span>
-<span>       col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"steelblue"</span>, <span class="st">"firebrick"</span><span class="op">)</span>, lty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, lwd <span class="op">=</span> <span class="fl">2</span>,</span>
-<span>       bty <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="introduction_files/figure-html/fig-function-derivative-1.png" class="r-plt" width="576"></p>
-<p>More complex compositions also propagate correctly:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="op">-</span><span class="va">x</span><span class="op">^</span><span class="fl">2</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="va">pi</span><span class="op">)</span>  <span class="co"># standard normal PDF</span></span>
-<span></span>
-<span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dual_variable.html">dual_variable</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu">g</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/value.html">value</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span>   <span class="co"># dnorm(1)</span></span>
-<span><span class="co">#&gt; [1] 0.2419707</span></span>
-<span><span class="co"># derivative: -x * dnorm(x)</span></span>
-<span><span class="va">analytical</span> <span class="op">&lt;-</span> <span class="op">-</span><span class="fl">1</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">dnorm</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/deriv.html">deriv</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span> <span class="op">-</span> <span class="va">analytical</span>  <span class="co"># ~0</span></span>
-<span><span class="co">#&gt; [1] 0</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="base-r-interop">Base R interop<a class="anchor" aria-label="anchor" href="#base-r-interop"></a>
-</h2>
 <p>Dual numbers integrate with standard R patterns:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># sum() works</span></span>
 <span><span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dual_variable.html">dual_variable</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">b</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dual_constant.html">dual_constant</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
@@ -350,128 +527,40 @@ marking the evaluation point
 <span><span class="co"># is.numeric returns TRUE (for compatibility)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">is.numeric</a></span><span class="op">(</span><span class="fu"><a href="../reference/dual_variable.html">dual_variable</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
-<p>Control flow and iteration work naturally:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># if/else branching</span></span>
-<span><span class="va">safe_log</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="va">x</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="kw">else</span> <span class="fu"><a href="../reference/dual_constant.html">dual_constant</a></span><span class="op">(</span><span class="op">-</span><span class="cn">Inf</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="fu"><a href="../reference/value.html">value</a></span><span class="op">(</span><span class="fu">safe_log</span><span class="op">(</span><span class="fu"><a href="../reference/dual_variable.html">dual_variable</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0.6931472</span></span>
-<span><span class="fu"><a href="../reference/deriv.html">deriv</a></span><span class="op">(</span><span class="fu">safe_log</span><span class="op">(</span><span class="fu"><a href="../reference/dual_variable.html">dual_variable</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0.5</span></span>
-<span></span>
-<span><span class="co"># for loop</span></span>
-<span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dual_variable.html">dual_variable</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
-<span><span class="va">accum</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dual_constant.html">dual_constant</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span></span>
-<span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">accum</span> <span class="op">&lt;-</span> <span class="va">accum</span> <span class="op">+</span> <span class="va">x</span><span class="op">^</span><span class="va">i</span></span>
-<span><span class="op">}</span></span>
-<span><span class="fu"><a href="../reference/value.html">value</a></span><span class="op">(</span><span class="va">accum</span><span class="op">)</span>  <span class="co"># 2 + 4 + 8 + 16 + 32 = 62</span></span>
-<span><span class="co">#&gt; [1] 62</span></span>
-<span><span class="fu"><a href="../reference/deriv.html">deriv</a></span><span class="op">(</span><span class="va">accum</span><span class="op">)</span>  <span class="co"># 1 + 4 + 12 + 32 + 80 = 129</span></span>
-<span><span class="co">#&gt; [1] 129</span></span>
-<span></span>
-<span><span class="co"># Reduce</span></span>
-<span><span class="va">terms</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="../reference/dual_variable.html">dual_variable</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span>, <span class="fu"><a href="../reference/dual_constant.html">dual_constant</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span>, <span class="fu"><a href="../reference/dual_constant.html">dual_constant</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">total</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/funprog.html" class="external-link">Reduce</a></span><span class="op">(</span><span class="st">"+"</span>, <span class="va">terms</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/value.html">value</a></span><span class="op">(</span><span class="va">total</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 9</span></span>
-<span><span class="fu"><a href="../reference/deriv.html">deriv</a></span><span class="op">(</span><span class="va">total</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 1</span></span>
-<span></span>
-<span><span class="co"># sapply (extract values)</span></span>
-<span><span class="va">vals</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="../reference/dual_variable.html">dual_variable</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span>, <span class="fu"><a href="../reference/dual_constant.html">dual_constant</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span>, <span class="fu"><a href="../reference/dual_constant.html">dual_constant</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">vals</span><span class="op">@</span><span class="va">.Data</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="fu"><a href="../reference/value.html">value</a></span><span class="op">(</span><span class="va">vals</span><span class="op">[[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 1 2 3</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="quick-comparison-three-ways-to-differentiate">Quick comparison: three ways to differentiate<a class="anchor" aria-label="anchor" href="#quick-comparison-three-ways-to-differentiate"></a>
-</h2>
-<p>Let’s compare three methods of computing the derivative of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msup><mi>x</mi><mn>3</mn></msup><mo>sin</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f(x) = x^3 \sin(x)</annotation></semantics></math>
-at
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">x = 2</annotation></semantics></math>:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">^</span><span class="fl">3</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">x0</span> <span class="op">&lt;-</span> <span class="fl">2</span></span>
-<span></span>
-<span><span class="co"># 1. Analytical: f'(x) = 3x^2 sin(x) + x^3 cos(x)</span></span>
-<span><span class="va">analytical</span> <span class="op">&lt;-</span> <span class="fl">3</span> <span class="op">*</span> <span class="va">x0</span><span class="op">^</span><span class="fl">2</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">x0</span><span class="op">)</span> <span class="op">+</span> <span class="va">x0</span><span class="op">^</span><span class="fl">3</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">cos</a></span><span class="op">(</span><span class="va">x0</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 2. Finite differences</span></span>
-<span><span class="va">h</span> <span class="op">&lt;-</span> <span class="fl">1e-8</span></span>
-<span><span class="va">finite_diff</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="fu">f</span><span class="op">(</span><span class="va">x0</span> <span class="op">+</span> <span class="va">h</span><span class="op">)</span> <span class="op">-</span> <span class="fu">f</span><span class="op">(</span><span class="va">x0</span> <span class="op">-</span> <span class="va">h</span><span class="op">)</span><span class="op">)</span> <span class="op">/</span> <span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="va">h</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 3. Automatic differentiation</span></span>
-<span><span class="va">ad_result</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/deriv.html">deriv</a></span><span class="op">(</span><span class="fu">f</span><span class="op">(</span><span class="fu"><a href="../reference/dual_variable.html">dual_variable</a></span><span class="op">(</span><span class="va">x0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Compare</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Analytical"</span>, <span class="st">"Finite Diff"</span>, <span class="st">"AD (nabla)"</span><span class="op">)</span>,</span>
-<span>  derivative <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">analytical</span>, <span class="va">finite_diff</span>, <span class="va">ad_result</span><span class="op">)</span>,</span>
-<span>  error_vs_analytical <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">finite_diff</span> <span class="op">-</span> <span class="va">analytical</span>, <span class="va">ad_result</span> <span class="op">-</span> <span class="va">analytical</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt;        method derivative error_vs_analytical</span></span>
-<span><span class="co">#&gt; 1  Analytical   7.582394         0.00000e+00</span></span>
-<span><span class="co">#&gt; 2 Finite Diff   7.582394        -1.17109e-07</span></span>
-<span><span class="co">#&gt; 3  AD (nabla)   7.582394         0.00000e+00</span></span></code></pre></div>
-<p>The AD result matches the analytical derivative to machine precision
-— zero error — because dual-number arithmetic propagates exact
-derivative rules through every operation. Finite differences, by
-contrast, introduce truncation error of order
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">O(h^2)</annotation></semantics></math>
-for central differences; here the error is roughly
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mo>−</mo><mn>7</mn></mrow></msup><annotation encoding="application/x-tex">10^{-7}</annotation></semantics></math>,
-reflecting the choice of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo>=</mo><msup><mn>10</mn><mrow><mo>−</mo><mn>8</mn></mrow></msup></mrow><annotation encoding="application/x-tex">h = 10^{-8}</annotation></semantics></math>
-(the optimal step size for double-precision central differences is
-approximately
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>ϵ</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">h</mi></mrow><mrow><mn>1</mn><mi>/</mi><mn>3</mn></mrow></msubsup><mo>≈</mo><mn>6</mn><mo>×</mo><msup><mn>10</mn><mrow><mo>−</mo><mn>6</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\epsilon_{\mathrm{mach}}^{1/3} \approx 6 \times 10^{-6}</annotation></semantics></math>,
-so our step is in the right ballpark). A bar chart makes this difference
-vivid:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">errors</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">finite_diff</span> <span class="op">-</span> <span class="va">analytical</span>, <span class="va">ad_result</span> <span class="op">-</span> <span class="va">analytical</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co"># Use log10 scale; clamp AD error to .Machine$double.eps if exactly zero</span></span>
-<span><span class="va">errors</span><span class="op">[</span><span class="va">errors</span> <span class="op">==</span> <span class="fl">0</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">.Machine</span><span class="op">$</span><span class="va">double.eps</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">5</span>, <span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">bp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/barplot.html" class="external-link">barplot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log10</a></span><span class="op">(</span><span class="va">errors</span><span class="op">)</span>,</span>
-<span>              names.arg <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Finite Diff"</span>, <span class="st">"AD (nabla)"</span><span class="op">)</span>,</span>
-<span>              col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"coral"</span>, <span class="st">"steelblue"</span><span class="op">)</span>,</span>
-<span>              ylab <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">log</span><span class="op">[</span><span class="fl">10</span><span class="op">]</span> <span class="op">~</span> <span class="st">"|error|"</span><span class="op">)</span>,</span>
-<span>              main <span class="op">=</span> <span class="st">"Absolute error vs analytical derivative"</span>,</span>
-<span>              ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">16</span>, <span class="fl">0</span><span class="op">)</span>, border <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log10</a></span><span class="op">(</span><span class="va">.Machine</span><span class="op">$</span><span class="va">double.eps</span><span class="op">)</span>, lty <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="st">"grey40"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/text.html" class="external-link">text</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">bp</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log10</a></span><span class="op">(</span><span class="va">.Machine</span><span class="op">$</span><span class="va">double.eps</span><span class="op">)</span> <span class="op">+</span> <span class="fl">0.8</span>,</span>
-<span>     <span class="st">"machine epsilon"</span>, cex <span class="op">=</span> <span class="fl">0.8</span>, col <span class="op">=</span> <span class="st">"grey40"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="introduction_files/figure-html/fig-error-comparison-1.png" class="r-plt" width="480"></p>
-<p>This advantage becomes critical for optimization algorithms that
-depend on accurate gradients.</p>
+<p>In most cases you won’t need these constructors directly —
+<code><a href="../reference/D.html">D()</a></code>, <code><a href="../reference/gradient.html">gradient()</a></code>, <code><a href="../reference/hessian.html">hessian()</a></code>, and
+<code><a href="../reference/jacobian.html">jacobian()</a></code> handle dual number creation internally. But
+understanding the mechanism helps when debugging or building custom AD
+workflows.</p>
 </div>
 <div class="section level2">
 <h2 id="whats-next">What’s next?<a class="anchor" aria-label="anchor" href="#whats-next"></a>
 </h2>
-<p>This vignette covered the fundamentals of dual-number arithmetic and
-showed that AD computes exact derivatives where finite differences
-cannot. To see how this pays off in practice:</p>
+<p>This vignette introduced <code><a href="../reference/D.html">D()</a></code> and showed that AD computes
+exact derivatives where finite differences cannot. For practical
+applications:</p>
 <ul>
 <li>
 <strong><code><a href="../articles/mle-workflow.html">vignette("mle-workflow")</a></code></strong> applies
-<code>score()</code>, <code><a href="../reference/hessian.html">hessian()</a></code>, and
-<code>observed_information()</code> to five increasingly complex MLE
-problems, from Normal to logistic regression, and builds a
-Newton-Raphson optimizer powered entirely by AD.</li>
+<code><a href="../reference/gradient.html">gradient()</a></code>, <code><a href="../reference/hessian.html">hessian()</a></code>, and the observed
+information matrix to five increasingly complex MLE problems, from
+Normal to logistic regression, and builds a Newton-Raphson optimizer
+powered entirely by AD.</li>
 <li>
 <strong><code><a href="../articles/higher-order.html">vignette("higher-order")</a></code></strong> demonstrates
-nested duals for second derivatives, with applications to curvature
-analysis and Taylor expansion.</li>
+<code>D(f, x, order = 2)</code> for second derivatives, with
+applications to curvature analysis, Taylor expansion, and exact Hessians
+for MLE standard errors.</li>
 <li>
 <strong><code><a href="../articles/optimizer-integration.html">vignette("optimizer-integration")</a></code></strong>
 shows how to plug <code>nabla</code> gradients into R’s built-in
 optimizers (<code>optim</code>, <code>nlminb</code>) for
 production-quality MLE fitting.</li>
+<li>
+<strong><code><a href="../articles/mle-skewness.html">vignette("mle-skewness")</a></code></strong> uses
+<code>D(f, x, order = 3)</code> to compute the asymptotic skewness of
+MLEs — a third-order analysis that goes beyond standard Wald confidence
+intervals.</li>
 </ul>
 </div>
   </div>

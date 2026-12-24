@@ -19,7 +19,7 @@ derivative from 0 (the function value) up to the seeded order."><!-- mathjax -->
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">nabla</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.7.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.8.0</span>
       </span>
     </div>
 
@@ -104,13 +104,13 @@ first derivative, etc.</p></dd>
     <h2>Examples</h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="dual_variable_n.html">dual_variable_n</a></span><span class="op">(</span><span class="fl">1</span>, order <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">r</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu">deriv_n</span><span class="op">(</span><span class="va">r</span>, <span class="fl">0</span><span class="op">)</span>  <span class="co"># exp(1) = 2.718...</span></span></span>
+<span class="r-in"><span><span class="fu">deriv_n</span><span class="op">(</span><span class="va">r</span>, <span class="fl">0</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2.718282</span>
-<span class="r-in"><span><span class="fu">deriv_n</span><span class="op">(</span><span class="va">r</span>, <span class="fl">1</span><span class="op">)</span>  <span class="co"># exp(1)</span></span></span>
+<span class="r-in"><span><span class="fu">deriv_n</span><span class="op">(</span><span class="va">r</span>, <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2.718282</span>
-<span class="r-in"><span><span class="fu">deriv_n</span><span class="op">(</span><span class="va">r</span>, <span class="fl">2</span><span class="op">)</span>  <span class="co"># exp(1)</span></span></span>
+<span class="r-in"><span><span class="fu">deriv_n</span><span class="op">(</span><span class="va">r</span>, <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2.718282</span>
-<span class="r-in"><span><span class="fu">deriv_n</span><span class="op">(</span><span class="va">r</span>, <span class="fl">3</span><span class="op">)</span>  <span class="co"># exp(1)</span></span></span>
+<span class="r-in"><span><span class="fu">deriv_n</span><span class="op">(</span><span class="va">r</span>, <span class="fl">3</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2.718282</span>
 </code></pre></div>
     </div>

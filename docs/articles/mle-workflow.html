@@ -32,7 +32,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">nabla</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.7.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.8.0</span>
       </span>
     </div>
 
@@ -106,9 +106,9 @@
 <span><span class="co">#&gt; The following objects are masked from 'package:stats':</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;     D, deriv</span></span></code></pre></div>
-<p>This vignette demonstrates <code>nabla</code>’s
-<code><a href="../reference/gradient.html">gradient()</a></code> and <code><a href="../reference/hessian.html">hessian()</a></code> functions on several
-functions. For each, we compare derivatives computed three ways:</p>
+<p>This vignette demonstrates <code><a href="../reference/gradient.html">gradient()</a></code> and
+<code><a href="../reference/hessian.html">hessian()</a></code> on several statistical models, comparing
+derivatives computed three ways:</p>
 <ol style="list-style-type: decimal">
 <li>
 <strong>Analytical</strong> — hand-derived formulas</li>
@@ -122,7 +122,7 @@ functions. For each, we compare derivatives computed three ways:</p>
 <div class="section level2">
 <h2 id="helper-finite-difference-utilities">Helper: finite difference utilities<a class="anchor" aria-label="anchor" href="#helper-finite-difference-utilities"></a>
 </h2>
-<p>We’ll use central differences for numerical comparison:</p>
+<p>Central differences serve as the numerical baseline:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">numerical_gradient</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">f</span>, <span class="va">x</span>, <span class="va">h</span> <span class="op">=</span> <span class="fl">1e-7</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
@@ -156,7 +156,7 @@ functions. For each, we compare derivatives computed three ways:</p>
 <div class="section level2">
 <h2 id="normal-log-likelihood-known-sigma-unknown-mu">Normal log-likelihood: known sigma, unknown mu<a class="anchor" aria-label="anchor" href="#normal-log-likelihood-known-sigma-unknown-mu"></a>
 </h2>
-<p>A simple starting example. Given data
+<p>Given data
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">x_1, \ldots, x_n</annotation></semantics></math>
 with known
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>,
@@ -216,14 +216,20 @@ this simplifies.</p>
 <span><span class="co">#&gt; 1  Analytical -25.00000</span></span>
 <span><span class="co">#&gt; 2 Finite Diff -24.99974</span></span>
 <span><span class="co">#&gt; 3          AD -25.00000</span></span></code></pre></div>
-<p>All three methods agree to machine precision for this simple
-quadratic function. The gradient is linear in
+<p>All three methods agree to machine precision for this quadratic
+function. The gradient is linear in
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>
 and the Hessian is constant
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mi>n</mi><mi>/</mi><msup><mi>σ</mi><mn>2</mn></msup><mo>=</mo><mo>−</mo><mn>25</mn></mrow><annotation encoding="application/x-tex">-n/\sigma^2 = -25</annotation></semantics></math>),
-so there are no higher-order terms for finite differences to approximate
-poorly. This serves as a sanity check that the AD machinery is wired
-correctly.</p>
+so finite differences have no higher-order terms to approximate poorly.
+This confirms the AD machinery is wired correctly.</p>
+<p>But the real payoff of exact Hessians is not the MLE itself — any
+optimizer can find that. It’s the <strong>observed information
+matrix</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>J</mi><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>θ</mi><mo accent="true">̂</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>−</mo><mi>H</mi><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>θ</mi><mo accent="true">̂</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">J(\hat\theta) = -H(\hat\theta)</annotation></semantics></math>,
+whose inverse gives the asymptotic variance-covariance matrix.
+Inaccurate Hessians mean inaccurate standard errors and confidence
+intervals.</p>
 <p>The observed information (negative Hessian) is simply:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">obs_info</span> <span class="op">&lt;-</span> <span class="op">-</span><span class="fu"><a href="../reference/hessian.html">hessian</a></span><span class="op">(</span><span class="va">ll_normal_mu</span>, <span class="va">mu0</span><span class="op">)</span></span>
@@ -234,11 +240,11 @@ correctly.</p>
 <div class="section level2">
 <h2 id="normal-log-likelihood-unknown-mu-and-sigma">Normal log-likelihood: unknown mu and sigma<a class="anchor" aria-label="anchor" href="#normal-log-likelihood-unknown-mu-and-sigma"></a>
 </h2>
-<p>Now both
+<p>With both
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>
 and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
-are unknown. The log-likelihood is:</p>
+unknown, the log-likelihood is:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>ℓ</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>μ</mi><mo>,</mo><mi>σ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>−</mo><mi>n</mi><mo>log</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>σ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mfrac><mn>1</mn><mrow><mn>2</mn><msup><mi>σ</mi><mn>2</mn></msup></mrow></mfrac><mo>∑</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mi>μ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\ell(\mu, \sigma) = -n \log(\sigma) - \frac{1}{2\sigma^2}\sum(x_i - \mu)^2</annotation></semantics></math></p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ll_normal_2</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
@@ -305,7 +311,7 @@ are unknown. The log-likelihood is:</p>
 <span><span class="co">#&gt; [2,] -19.37687 -100.98248</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nMax absolute difference:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">ad_hess2</span> <span class="op">-</span> <span class="va">analytical_hess2</span><span class="op">)</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Max absolute difference: 2.842171e-14</span></span></code></pre></div>
+<span><span class="co">#&gt; Max absolute difference: 3.552714e-15</span></span></code></pre></div>
 <p>The maximum absolute difference between the AD and analytical
 Hessians is at the level of machine epsilon
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∼</mo><msup><mn>10</mn><mrow><mo>−</mo><mn>14</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\sim 10^{-14}</annotation></semantics></math>),
@@ -314,7 +320,8 @@ two-parameter model. The cross-derivative
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>∂</mi><mn>2</mn></msup><mo>ℓ</mo><mi>/</mi><mi>∂</mi><mi>μ</mi><mspace width="0.167em"></mspace><mi>∂</mi><mi>σ</mi></mrow><annotation encoding="application/x-tex">\partial^2 \ell / \partial\mu\,\partial\sigma</annotation></semantics></math>
 is non-zero when
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi><mo>≠</mo><mover><mi>x</mi><mo accent="true">‾</mo></mover></mrow><annotation encoding="application/x-tex">\mu \ne \bar{x}</annotation></semantics></math>,
-exercising the mixed-partial logic in nested dual arithmetic.</p>
+confirming that AD correctly propagates through the cross-derivative
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>∂</mi><mn>2</mn></msup><mo>ℓ</mo><mi>/</mi><mi>∂</mi><mi>μ</mi><mspace width="0.167em"></mspace><mi>∂</mi><mi>σ</mi></mrow><annotation encoding="application/x-tex">\partial^2 \ell / \partial\mu\,\partial\sigma</annotation></semantics></math>.</p>
 </div>
 <div class="section level2">
 <h2 id="poisson-log-likelihood-unknown-lambda">Poisson log-likelihood: unknown lambda<a class="anchor" aria-label="anchor" href="#poisson-log-likelihood-unknown-lambda"></a>
@@ -359,17 +366,16 @@ Poisson(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><seman
 <span><span class="co">#&gt;   quantity analytical finite_diff        AD</span></span>
 <span><span class="co">#&gt; 1 Gradient   13.66667    13.66667  13.66667</span></span>
 <span><span class="co">#&gt; 2  Hessian  -31.22222   -31.22238 -31.22222</span></span></code></pre></div>
-<p>Again, all three methods agree exactly. The Poisson log-likelihood
-involves only <code>log(lambda)</code> and linear terms in
+<p>All three methods agree exactly. The Poisson log-likelihood involves
+only <code>log(lambda)</code> and linear terms in
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>,
-so the sufficient statistics produce clean rational expressions for the
-gradient and Hessian — making this an ideal test case for verifying AD
-correctness.</p>
+producing clean rational expressions for the gradient and Hessian — an
+ideal test case for verifying AD correctness.</p>
 <div class="section level3">
 <h3 id="visualizing-the-gradient">Visualizing the gradient<a class="anchor" aria-label="anchor" href="#visualizing-the-gradient"></a>
 </h3>
-<p>The gradient of a function is zero at its optimum. We can see this by
-plotting the log-likelihood and its gradient together:</p>
+<p>The gradient is zero at the optimum. Plotting the log-likelihood and
+its gradient together confirms this:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lam_grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">2.0</span>, <span class="fl">5.5</span>, length.out <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
 <span></span>
@@ -379,7 +385,7 @@ plotting the log-likelihood and its gradient together:</p>
 <span></span>
 <span><span class="va">mle_lam</span> <span class="op">&lt;-</span> <span class="va">sum_x_pois</span> <span class="op">/</span> <span class="va">n_pois</span>  <span class="co"># analytical MLE</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4.5</span>, <span class="fl">2</span>, <span class="fl">4.5</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">oldpar</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4.5</span>, <span class="fl">2</span>, <span class="fl">4.5</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">lam_grid</span>, <span class="va">ll_vals</span>, type <span class="op">=</span> <span class="st">"l"</span>, col <span class="op">=</span> <span class="st">"steelblue"</span>, lwd <span class="op">=</span> <span class="fl">2</span>,</span>
 <span>     xlab <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">lambda</span><span class="op">)</span>, ylab <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="fu">ell</span><span class="op">(</span><span class="va">lambda</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>     main <span class="op">=</span> <span class="st">"Poisson log-likelihood and gradient"</span><span class="op">)</span></span>
@@ -397,6 +403,8 @@ plotting the log-likelihood and its gradient together:</p>
 <span>       lty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span>, lwd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="cn">NA</span>, <span class="fl">4</span><span class="op">)</span>,</span>
 <span>       bty <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="mle-workflow_files/figure-html/fig-poisson-gradient-1.png" class="r-plt" width="576"></p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">oldpar</span><span class="op">)</span></span></code></pre></div>
 <p>The gradient crosses zero exactly at the MLE
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>λ</mi><mo accent="true">̂</mo></mover><mo>=</mo><mover><mi>x</mi><mo accent="true">‾</mo></mover></mrow><annotation encoding="application/x-tex">\hat\lambda = \bar{x}</annotation></semantics></math>),
 confirming that our AD-computed gradient is consistent with the
@@ -412,9 +420,9 @@ and known rate
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\beta = 1</annotation></semantics></math>
 has log-likelihood:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>ℓ</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>∑</mo><mo>log</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mi>n</mi><mo>log</mo><mi>Γ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mi>n</mi><mi>α</mi><mo>log</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>β</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>β</mi><mo>∑</mo><msub><mi>x</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\ell(\alpha) = (\alpha - 1)\sum \log x_i - n\log\Gamma(\alpha) + n\alpha\log(\beta) - \beta\sum x_i</annotation></semantics></math></p>
-<p>This is interesting because it involves <code>lgamma</code> and
-<code>digamma</code>.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<p>This model exercises <code>lgamma</code> and <code>digamma</code> —
+special functions that AD handles exactly.</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">99</span><span class="op">)</span></span>
 <span><span class="va">data_gamma</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/GammaDist.html" class="external-link">rgamma</a></span><span class="op">(</span><span class="fl">60</span>, shape <span class="op">=</span> <span class="fl">2.5</span>, rate <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">n_gam</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">data_gamma</span><span class="op">)</span></span>
@@ -452,16 +460,16 @@ has log-likelihood:</p>
 <span><span class="co">#&gt;   quantity analytical finite_diff        AD</span></span>
 <span><span class="co">#&gt; 1 Gradient   16.97943    16.97943  16.97943</span></span>
 <span><span class="co">#&gt; 2  Hessian  -38.69604   -38.69602 -38.69604</span></span></code></pre></div>
-<p>The Gamma model is a key differentiator between AD and finite
-differences. The log-likelihood involves <code>lgamma(alpha)</code>,
-whose derivatives are <code>digamma</code> and <code>trigamma</code> —
-special functions that <code>nabla</code> propagates exactly through the
-chain rule. With finite differences, choosing a good step size
+<p>The Gamma model is where AD and finite differences diverge. The
+log-likelihood involves <code>lgamma(alpha)</code>, whose derivatives
+are <code>digamma</code> and <code>trigamma</code> — special functions
+that <code>nabla</code> propagates exactly via the chain rule. With
+finite differences, choosing a good step size
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>h</mi><annotation encoding="application/x-tex">h</annotation></semantics></math>
-for <code>lgamma</code> is tricky: too large introduces truncation error
-in the rapidly-varying digamma function, too small amplifies round-off.
-AD sidesteps this entirely by computing the exact <code>digamma</code>
-and <code>trigamma</code> values at each evaluation point.</p>
+for <code>lgamma</code> is difficult: too large introduces truncation
+error in the rapidly-varying digamma, too small amplifies round-off. AD
+sidesteps this by computing exact <code>digamma</code> and
+<code>trigamma</code> values at each point.</p>
 </div>
 <div class="section level2">
 <h2 id="logistic-regression-2-predictors">Logistic regression: 2 predictors<a class="anchor" aria-label="anchor" href="#logistic-regression-2-predictors"></a>
@@ -474,7 +482,7 @@ and coefficients
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>ℓ</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>β</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">[</mo><msub><mi>y</mi><mi>i</mi></msub><msub><mi>η</mi><mi>i</mi></msub><mo>−</mo><mo>log</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><msup><mi>e</mi><msub><mi>η</mi><mi>i</mi></msub></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">]</mo><mo>,</mo><mspace width="1.0em"></mspace><msub><mi>η</mi><mi>i</mi></msub><mo>=</mo><msub><mi>X</mi><mi>i</mi></msub><mi>β</mi></mrow><annotation encoding="application/x-tex">\ell(\beta) = \sum_{i=1}^n \bigl[y_i \eta_i - \log(1 + e^{\eta_i})\bigr],
 \quad \eta_i = X_i \beta</annotation></semantics></math></p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">7</span><span class="op">)</span></span>
 <span><span class="va">n_lr</span> <span class="op">&lt;-</span> <span class="fl">50</span></span>
 <span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_lr</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_lr</span><span class="op">)</span><span class="op">)</span>  <span class="co"># intercept + 2 predictors</span></span>
@@ -484,7 +492,7 @@ and coefficients
 <span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="va">n_lr</span>, <span class="fl">1</span>, <span class="va">prob_true</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">ll_logistic</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dual_constant.html">dual_constant</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span></span>
+<span>  <span class="va">result</span> <span class="op">&lt;-</span> <span class="fl">0</span></span>
 <span>  <span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_lr</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">eta_i</span> <span class="op">&lt;-</span> <span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">*</span> <span class="va">X</span><span class="op">[</span><span class="va">i</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">+</span> <span class="va">x</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span> <span class="op">*</span> <span class="va">X</span><span class="op">[</span><span class="va">i</span>, <span class="fl">2</span><span class="op">]</span> <span class="op">+</span> <span class="va">x</span><span class="op">[</span><span class="fl">3</span><span class="op">]</span> <span class="op">*</span> <span class="va">X</span><span class="op">[</span><span class="va">i</span>, <span class="fl">3</span><span class="op">]</span></span>
 <span>    <span class="va">result</span> <span class="op">&lt;-</span> <span class="va">result</span> <span class="op">+</span> <span class="va">y</span><span class="op">[</span><span class="va">i</span><span class="op">]</span> <span class="op">*</span> <span class="va">eta_i</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">eta_i</span><span class="op">)</span><span class="op">)</span></span>
@@ -523,26 +531,26 @@ and coefficients
 <span><span class="co">#&gt; Max |AD - numerical| in Hessian: 2.56111e-05</span></span></code></pre></div>
 <p>The numerical Hessian difference
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∼</mo><msup><mn>10</mn><mrow><mo>−</mo><mn>5</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\sim 10^{-5}</annotation></semantics></math>)
-is noticeably larger than in the earlier models. This is because the
-logistic log-likelihood is computed via a loop over
+is noticeably larger than in earlier models. The logistic log-likelihood
+is computed via a loop over
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>50</mn></mrow><annotation encoding="application/x-tex">n = 50</annotation></semantics></math>
 observations, and each finite-difference perturbation accumulates small
-errors across all iterations. AD remains exact regardless of the number
-of loop iterations — each arithmetic operation propagates derivatives
-without approximation.</p>
+errors across all iterations. AD remains exact regardless of loop length
+— each arithmetic operation propagates derivatives without
+approximation.</p>
 </div>
 <div class="section level2">
 <h2 id="newton-raphson-optimizer">Newton-Raphson optimizer<a class="anchor" aria-label="anchor" href="#newton-raphson-optimizer"></a>
 </h2>
-<p>We can build a simple optimizer using <code><a href="../reference/gradient.html">gradient()</a></code> and
-<code><a href="../reference/hessian.html">hessian()</a></code> directly. Newton-Raphson updates:
+<p>A simple optimizer built directly on <code><a href="../reference/gradient.html">gradient()</a></code> and
+<code><a href="../reference/hessian.html">hessian()</a></code>. Newton-Raphson updates:
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>θ</mi><mi>k</mi></msub><mo>−</mo><msup><mi>H</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi>g</mi></mrow><annotation encoding="application/x-tex">\theta_{k+1} = \theta_k - H^{-1} g</annotation></semantics></math>
 where
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
 is the gradient and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>H</mi><annotation encoding="application/x-tex">H</annotation></semantics></math>
 is the Hessian.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">newton_raphson</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">f</span>, <span class="va">theta0</span>, <span class="va">tol</span> <span class="op">=</span> <span class="fl">1e-8</span>, <span class="va">max_iter</span> <span class="op">=</span> <span class="fl">50</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">theta</span> <span class="op">&lt;-</span> <span class="va">theta0</span></span>
 <span>  <span class="kw">for</span> <span class="op">(</span><span class="va">iter</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">max_iter</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
@@ -570,13 +578,13 @@ is the Hessian.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Analytical MLE: mu ="</span>, <span class="va">mle_mu</span>, <span class="st">" sigma ="</span>, <span class="va">mle_sigma</span>, <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Analytical MLE: mu = 5.06503  sigma = 2.072274</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Max difference:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">result_nr</span><span class="op">$</span><span class="va">estimate</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">mle_mu</span>, <span class="va">mle_sigma</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Max difference: 1.776357e-15</span></span></code></pre></div>
+<span><span class="co">#&gt; Max difference: 1.332268e-15</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="contour-plot-normalmu-sigma-log-likelihood-surface">Contour plot: Normal(mu, sigma) log-likelihood surface<a class="anchor" aria-label="anchor" href="#contour-plot-normalmu-sigma-log-likelihood-surface"></a>
 </h3>
-<p>The two-parameter Normal model has a log-likelihood surface we can
-visualize with contours. The MLE sits at the peak:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<p>The two-parameter Normal log-likelihood surface, with the MLE at the
+peak:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mu_grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">4.0</span>, <span class="fl">6.0</span>, length.out <span class="op">=</span> <span class="fl">80</span><span class="op">)</span></span>
 <span><span class="va">sigma_grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">1.2</span>, <span class="fl">2.8</span>, length.out <span class="op">=</span> <span class="fl">80</span><span class="op">)</span></span>
 <span></span>
@@ -585,7 +593,7 @@ visualize with contours. The MLE sits at the peak:</p>
 <span>  <span class="fu">ll_normal_2</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">m</span>, <span class="va">s</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">oldpar</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/contour.html" class="external-link">contour</a></span><span class="op">(</span><span class="va">mu_grid</span>, <span class="va">sigma_grid</span>, <span class="va">ll_surface</span>, nlevels <span class="op">=</span> <span class="fl">25</span>,</span>
 <span>        xlab <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">mu</span><span class="op">)</span>, ylab <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">sigma</span><span class="op">)</span>,</span>
 <span>        main <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="st">"Log-likelihood contours: Normal("</span> <span class="op">*</span> <span class="va">mu</span> <span class="op">*</span> <span class="st">", "</span> <span class="op">*</span> <span class="va">sigma</span> <span class="op">*</span> <span class="st">")"</span><span class="op">)</span>,</span>
@@ -593,14 +601,15 @@ visualize with contours. The MLE sits at the peak:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">mle_mu</span>, <span class="va">mle_sigma</span>, pch <span class="op">=</span> <span class="fl">3</span>, col <span class="op">=</span> <span class="st">"firebrick"</span>, cex <span class="op">=</span> <span class="fl">2</span>, lwd <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/text.html" class="external-link">text</a></span><span class="op">(</span><span class="va">mle_mu</span> <span class="op">+</span> <span class="fl">0.15</span>, <span class="va">mle_sigma</span>, <span class="st">"MLE"</span>, col <span class="op">=</span> <span class="st">"firebrick"</span>, cex <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span></span></code></pre></div>
 <p><img src="mle-workflow_files/figure-html/fig-normal-contour-1.png" class="r-plt" width="576"></p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">oldpar</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="newton-raphson-convergence-path">Newton-Raphson convergence path<a class="anchor" aria-label="anchor" href="#newton-raphson-convergence-path"></a>
 </h3>
-<p>We can visualize how Newton-Raphson converges to the MLE by recording
-the parameter estimates at each iteration and overlaying them on the
-contour plot:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<p>Parameter estimates at each iteration overlaid on the contour
+plot:</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Newton-Raphson with trace</span></span>
 <span><span class="va">newton_raphson_trace</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">f</span>, <span class="va">theta0</span>, <span class="va">tol</span> <span class="op">=</span> <span class="fl">1e-8</span>, <span class="va">max_iter</span> <span class="op">=</span> <span class="fl">50</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">theta</span> <span class="op">&lt;-</span> <span class="va">theta0</span></span>
@@ -618,7 +627,7 @@ contour plot:</p>
 <span></span>
 <span><span class="va">result_trace</span> <span class="op">&lt;-</span> <span class="fu">newton_raphson_trace</span><span class="op">(</span><span class="va">ll_normal_2</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">oldpar</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/contour.html" class="external-link">contour</a></span><span class="op">(</span><span class="va">mu_grid</span>, <span class="va">sigma_grid</span>, <span class="va">ll_surface</span>, nlevels <span class="op">=</span> <span class="fl">25</span>,</span>
 <span>        xlab <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">mu</span><span class="op">)</span>, ylab <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">sigma</span><span class="op">)</span>,</span>
 <span>        main <span class="op">=</span> <span class="st">"Newton-Raphson convergence path"</span>,</span>
@@ -634,9 +643,10 @@ contour plot:</p>
 <span>       pch <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">19</span>, <span class="fl">17</span>, <span class="fl">3</span><span class="op">)</span>, lty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="cn">NA</span>, <span class="cn">NA</span><span class="op">)</span>, lwd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="cn">NA</span>, <span class="fl">2</span><span class="op">)</span>,</span>
 <span>       bty <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="mle-workflow_files/figure-html/fig-nr-path-1.png" class="r-plt" width="576"></p>
-<p>Newton-Raphson converges in 10 iterations — fast quadratic
-convergence is a hallmark of having exact gradient and Hessian
-information from AD.</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">oldpar</span><span class="op">)</span></span></code></pre></div>
+<p>Newton-Raphson converges in 10 iterations — the fast quadratic
+convergence that exact gradient and Hessian information enables.</p>
 </div>
 </div>
 <div class="section level2">
@@ -647,7 +657,7 @@ function<a class="anchor" aria-label="anchor" href="#jacobian-differentiating-a-
 <p>When a function returns a vector (or list) of outputs,
 <code><a href="../reference/jacobian.html">jacobian()</a></code> computes the full Jacobian matrix
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>J</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi>∂</mi><msub><mi>f</mi><mi>i</mi></msub><mi>/</mi><mi>∂</mi><msub><mi>x</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">J_{ij} = \partial f_i / \partial x_j</annotation></semantics></math>:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># f: R^2 -&gt; R^3</span></span>
 <span><span class="va">f_vec</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">a</span> <span class="op">&lt;-</span> <span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>; <span class="va">b</span> <span class="op">&lt;-</span> <span class="va">x</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span></span>
@@ -703,6 +713,13 @@ forward passes.</li>
 iterations.</strong> The exact Hessian provides the quadratic
 convergence that Newton’s method promises in theory — no line search or
 quasi-Newton approximation needed.</li>
+<li>
+<strong>Exact Hessians yield exact standard errors.</strong> The
+observed information matrix
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>J</mi><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>θ</mi><mo accent="true">̂</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>−</mo><mi>H</mi><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>θ</mi><mo accent="true">̂</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">J(\hat\theta) = -H(\hat\theta)</annotation></semantics></math>
+is the foundation of asymptotic confidence intervals. Finite-difference
+errors in the Hessian propagate directly into CI widths; AD eliminates
+this source of inaccuracy.</li>
 </ul>
 </div>
   </div>

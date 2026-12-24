@@ -32,7 +32,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">nabla</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.7.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.8.0</span>
       </span>
     </div>
 
@@ -109,11 +109,11 @@
 <div class="section level2">
 <h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>The <code><a href="../reference/gradient.html">gradient()</a></code> and <code><a href="../reference/hessian.html">hessian()</a></code> functions in
-<code>nabla</code> return <strong>plain numeric vectors and
-matrices</strong> — exactly what R’s built-in optimizers expect. This
-vignette shows how to plug AD derivatives into <code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">optim()</a></code> and
-<code><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">nlminb()</a></code> for optimization.</p>
+<p><code><a href="../reference/gradient.html">gradient()</a></code> and <code><a href="../reference/hessian.html">hessian()</a></code> return
+<strong>plain numeric vectors and matrices</strong> — exactly what R’s
+built-in optimizers expect. This vignette shows how to plug AD
+derivatives into <code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">optim()</a></code> and <code><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">nlminb()</a></code> for
+optimization.</p>
 <p><strong>The integration pattern:</strong></p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># optim() with AD gradient</span></span>
@@ -168,10 +168,10 @@ MLE), negate everything:</p>
 <h2 id="optim-with-ad-gradients">
 <code>optim()</code> with AD gradients<a class="anchor" aria-label="anchor" href="#optim-with-ad-gradients"></a>
 </h2>
-<p>Let’s fit a
+<p>Fitting a
 Normal(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>)
-model using <code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">optim()</a></code>. First, define the log-likelihood with
+model with <code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">optim()</a></code>. First, the log-likelihood with
 sufficient statistics:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
@@ -198,8 +198,8 @@ and causing divergence. The AD chain rule propagates through
 <code><a href="../reference/hessian.html">hessian()</a></code> return derivatives with respect to
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>μ</mi><mo>,</mo><mo>log</mo><mi>σ</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mu, \log\sigma)</annotation></semantics></math>
 without any manual Jacobian adjustment.</p>
-<p>Now compare BFGS <strong>with</strong> and <strong>without</strong>
-the AD gradient:</p>
+<p>Comparing BFGS <strong>with</strong> and <strong>without</strong> the
+AD gradient:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Negated versions for minimization</span></span>
 <span><span class="va">nll</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">-</span><span class="fu">ll_normal</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
@@ -272,8 +272,8 @@ approximate the Hessian from gradient history.</p>
 <div class="section level2">
 <h2 id="logistic-regression-example">Logistic regression example<a class="anchor" aria-label="anchor" href="#logistic-regression-example"></a>
 </h2>
-<p>To demonstrate multi-parameter optimization, let’s fit a logistic
-regression and compare with R’s <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>:</p>
+<p>A multi-parameter example: fitting a logistic regression and
+comparing with R’s <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Simulate data</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">7</span><span class="op">)</span></span>
@@ -288,7 +288,7 @@ regression and compare with R’s <code><a href="https://rdrr.io/r/stats/glm.htm
 <span></span>
 <span><span class="co"># Log-likelihood for nabla</span></span>
 <span><span class="va">ll_logistic</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dual_constant.html">dual_constant</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span></span>
+<span>  <span class="va">result</span> <span class="op">&lt;-</span> <span class="fl">0</span></span>
 <span>  <span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_lr</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">eta_i</span> <span class="op">&lt;-</span> <span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">*</span> <span class="va">X</span><span class="op">[</span><span class="va">i</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">+</span> <span class="va">x</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span> <span class="op">*</span> <span class="va">X</span><span class="op">[</span><span class="va">i</span>, <span class="fl">2</span><span class="op">]</span> <span class="op">+</span> <span class="va">x</span><span class="op">[</span><span class="fl">3</span><span class="op">]</span> <span class="op">*</span> <span class="va">X</span><span class="op">[</span><span class="va">i</span>, <span class="fl">3</span><span class="op">]</span></span>
 <span>    <span class="va">result</span> <span class="op">&lt;-</span> <span class="va">result</span> <span class="op">+</span> <span class="va">y</span><span class="op">[</span><span class="va">i</span><span class="op">]</span> <span class="op">*</span> <span class="va">eta_i</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">eta_i</span><span class="op">)</span><span class="op">)</span></span>
@@ -356,13 +356,18 @@ at the optimum) provides the asymptotic variance-covariance matrix:</p>
 <span><span class="co">#&gt; x2                 x2 0.188825 0.188810 1.000077</span></span></code></pre></div>
 <p>The standard errors from AD’s exact Hessian match
 <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>’s Fisher-scoring estimates closely (the ratio should
-be very near 1.0).</p>
+be near 1.0). This is the primary statistical motivation for AD: exact
+Hessians yield exact observed information, giving exact asymptotic
+standard errors and confidence intervals. Finite-difference Hessians
+introduce errors of order
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mo>−</mo><mn>5</mn></mrow></msup><annotation encoding="application/x-tex">10^{-5}</annotation></semantics></math>
+or larger for loop-based likelihoods, propagating directly into CI
+widths.</p>
 </div>
 <div class="section level2">
 <h2 id="convergence-comparison">Convergence comparison<a class="anchor" aria-label="anchor" href="#convergence-comparison"></a>
 </h2>
-<p>Let’s compare how many iterations each optimizer strategy needs by
-tracking the negative log-likelihood at each step:</p>
+<p>Comparing iteration counts across optimizer strategies:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Track convergence for three methods on the Normal(mu, sigma) model</span></span>
 <span><span class="co"># We'll use a callback-style approach via optim's trace</span></span>
@@ -396,14 +401,22 @@ tracking the negative log-likelihood at each step:</p>
 <code class="sourceCode R"><span><span class="co"># Contour plot with optimizer paths</span></span>
 <span><span class="co"># Recompute paths by running each optimizer and collecting iterates</span></span>
 <span></span>
-<span><span class="co"># Helper: collect iterates via BFGS</span></span>
-<span><span class="va">bfgs_trace</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="va">bfgs_nll</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">bfgs_trace</span><span class="op">[[</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">bfgs_trace</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;&lt;-</span> <span class="va">x</span></span>
-<span>  <span class="op">-</span><span class="fu">ll_normal</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
+<span><span class="co"># Helper: collect iterates using an environment (avoids &lt;&lt;-)</span></span>
+<span><span class="va">make_tracer</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fn</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">env</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">new.env</a></span><span class="op">(</span>parent <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">emptyenv</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">env</span><span class="op">$</span><span class="va">trace</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    fn <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
+<span>      <span class="va">env</span><span class="op">$</span><span class="va">trace</span><span class="op">[[</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">env</span><span class="op">$</span><span class="va">trace</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">x</span></span>
+<span>      <span class="fu">fn</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
+<span>    <span class="op">}</span>,</span>
+<span>    path <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="va">env</span><span class="op">$</span><span class="va">trace</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span>
-<span><span class="va">bfgs_trace</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/optim.html" class="external-link">optim</a></span><span class="op">(</span><span class="va">start</span>, fn <span class="op">=</span> <span class="va">bfgs_nll</span>, gr <span class="op">=</span> <span class="va">ngr</span>, method <span class="op">=</span> <span class="st">"BFGS"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Collect iterates via BFGS</span></span>
+<span><span class="va">bfgs</span> <span class="op">&lt;-</span> <span class="fu">make_tracer</span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">-</span><span class="fu">ll_normal</span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/optim.html" class="external-link">optim</a></span><span class="op">(</span><span class="va">start</span>, fn <span class="op">=</span> <span class="va">bfgs</span><span class="op">$</span><span class="va">fn</span>, gr <span class="op">=</span> <span class="va">ngr</span>, method <span class="op">=</span> <span class="st">"BFGS"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; $par</span></span>
 <span><span class="co">#&gt; [1] 5.0650877 0.7287078</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -419,16 +432,11 @@ tracking the negative log-likelihood at each step:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $message</span></span>
 <span><span class="co">#&gt; NULL</span></span>
-<span><span class="va">bfgs_path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="va">bfgs_trace</span><span class="op">)</span></span>
+<span><span class="va">bfgs_path</span> <span class="op">&lt;-</span> <span class="va">bfgs</span><span class="op">$</span><span class="fu">path</span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Helper: collect iterates via Nelder-Mead</span></span>
-<span><span class="va">nm_trace</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="va">nm_nll</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">nm_trace</span><span class="op">[[</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">nm_trace</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;&lt;-</span> <span class="va">x</span></span>
-<span>  <span class="op">-</span><span class="fu">ll_normal</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="va">nm_trace</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/optim.html" class="external-link">optim</a></span><span class="op">(</span><span class="va">start</span>, fn <span class="op">=</span> <span class="va">nm_nll</span>, method <span class="op">=</span> <span class="st">"Nelder-Mead"</span>,</span>
+<span><span class="co"># Collect iterates via Nelder-Mead</span></span>
+<span><span class="va">nm</span> <span class="op">&lt;-</span> <span class="fu">make_tracer</span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">-</span><span class="fu">ll_normal</span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/optim.html" class="external-link">optim</a></span><span class="op">(</span><span class="va">start</span>, fn <span class="op">=</span> <span class="va">nm</span><span class="op">$</span><span class="va">fn</span>, method <span class="op">=</span> <span class="st">"Nelder-Mead"</span>,</span>
 <span>      control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>maxit <span class="op">=</span> <span class="fl">200</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; $par</span></span>
 <span><span class="co">#&gt; [1] 5.0655326 0.7286854</span></span>
@@ -445,16 +453,11 @@ tracking the negative log-likelihood at each step:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $message</span></span>
 <span><span class="co">#&gt; NULL</span></span>
-<span><span class="va">nm_path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="va">nm_trace</span><span class="op">)</span></span>
+<span><span class="va">nm_path</span> <span class="op">&lt;-</span> <span class="va">nm</span><span class="op">$</span><span class="fu">path</span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Helper: collect iterates via nlminb</span></span>
-<span><span class="va">nlm_trace</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="va">nlm_nll</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">nlm_trace</span><span class="op">[[</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">nlm_trace</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;&lt;-</span> <span class="va">x</span></span>
-<span>  <span class="op">-</span><span class="fu">ll_normal</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="va">nlm_trace</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">nlminb</a></span><span class="op">(</span><span class="va">start</span>, objective <span class="op">=</span> <span class="va">nlm_nll</span>, gradient <span class="op">=</span> <span class="va">ngr</span>, hessian <span class="op">=</span> <span class="va">nhess</span><span class="op">)</span></span>
+<span><span class="co"># Collect iterates via nlminb</span></span>
+<span><span class="va">nlm</span> <span class="op">&lt;-</span> <span class="fu">make_tracer</span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">-</span><span class="fu">ll_normal</span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">nlminb</a></span><span class="op">(</span><span class="va">start</span>, objective <span class="op">=</span> <span class="va">nlm</span><span class="op">$</span><span class="va">fn</span>, gradient <span class="op">=</span> <span class="va">ngr</span>, hessian <span class="op">=</span> <span class="va">nhess</span><span class="op">)</span></span>
 <span><span class="co">#&gt; $par</span></span>
 <span><span class="co">#&gt; [1] 5.0650296 0.7286466</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -473,7 +476,7 @@ tracking the negative log-likelihood at each step:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $message</span></span>
 <span><span class="co">#&gt; [1] "relative convergence (4)"</span></span>
-<span><span class="va">nlm_path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="va">nlm_trace</span><span class="op">)</span></span>
+<span><span class="va">nlm_path</span> <span class="op">&lt;-</span> <span class="va">nlm</span><span class="op">$</span><span class="fu">path</span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Build contour grid</span></span>
 <span><span class="va">mu_grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">7</span>, length.out <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
@@ -487,7 +490,7 @@ tracking the negative log-likelihood at each step:</p>
 <span><span class="va">nm_path</span><span class="op">[</span>, <span class="fl">2</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">nm_path</span><span class="op">[</span>, <span class="fl">2</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">nlm_path</span><span class="op">[</span>, <span class="fl">2</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">nlm_path</span><span class="op">[</span>, <span class="fl">2</span><span class="op">]</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">oldpar</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/contour.html" class="external-link">contour</a></span><span class="op">(</span><span class="va">mu_grid</span>, <span class="va">sigma_grid</span>, <span class="va">nll_surface</span>, nlevels <span class="op">=</span> <span class="fl">30</span>,</span>
 <span>        xlab <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">mu</span><span class="op">)</span>, ylab <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">sigma</span><span class="op">)</span>,</span>
 <span>        main <span class="op">=</span> <span class="st">"Optimizer paths on NLL contours"</span>,</span>
@@ -515,11 +518,12 @@ tracking the negative log-likelihood at each step:</p>
 <span>       lty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="cn">NA</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">17</span>, <span class="fl">19</span>, <span class="fl">15</span>, <span class="fl">3</span><span class="op">)</span>,</span>
 <span>       lwd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1.5</span>, <span class="fl">2</span>, <span class="fl">2</span>, <span class="fl">2</span><span class="op">)</span>, bty <span class="op">=</span> <span class="st">"n"</span>, cex <span class="op">=</span> <span class="fl">0.85</span><span class="op">)</span></span></code></pre></div>
 <p><img src="optimizer-integration_files/figure-html/fig-optim-contour-1.png" class="r-plt" width="576"></p>
-<p>The Nelder-Mead simplex method (no derivatives) requires many more
-function evaluations and takes a wandering path. BFGS with the AD
-gradient converges more efficiently. <code><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">nlminb()</a></code> with both
-gradient and Hessian can achieve the most direct path to the
-optimum.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">oldpar</span><span class="op">)</span></span></code></pre></div>
+<p>Nelder-Mead (no derivatives) requires many more function evaluations
+and takes a wandering path. BFGS with the AD gradient converges more
+efficiently. <code><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">nlminb()</a></code> with both gradient and Hessian
+achieves the most direct path to the optimum.</p>
 </div>
 <div class="section level2">
 <h2 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
