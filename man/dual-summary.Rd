@@ -3,9 +3,12 @@
 \name{dual-summary}
 \alias{dual-summary}
 \alias{Summary,dualr-method}
+\alias{length,dualr-method}
 \title{Summary group generic for dual numbers}
 \usage{
 \S4method{Summary}{dualr}(x, ..., na.rm = FALSE)
+
+\S4method{length}{dualr}(x)
 }
 \arguments{
 \item{x}{A dual number.}
@@ -17,16 +20,26 @@
 \value{
 A \code{dual} for sum/prod/min/max; a \code{dual_vector} for range;
 logical for any/all.
+
+\code{length} gives the number of observations the dual holds, which
+is 1 for an ordinary scalar dual.
 }
 \description{
 Implements \code{sum}, \code{prod}, \code{min}, \code{max}, \code{range},
-\code{any}, and \code{all} for dual numbers. Derivatives are propagated
-correctly through \code{sum} (additive) and \code{prod} (multiplicative).
+\code{any}, and \code{all} for dual numbers. A dual that holds one value
+per observation, such as \code{(y - x[1])^2} for a data vector \code{y}, is
+reduced over the observations, so \code{sum((y - x[1])^2)} works inside
+\code{\link{D}}. The first argument must be the dual: \code{max(x, 0)} works,
+\code{max(0, x)} is an error in base R.
 }
 \examples{
 x <- dual_variable(2)
 y <- dual_variable(5)
 value(sum(x, y))
 value(prod(x, y))
+
+# Derivative of a sum over data: -2 * sum(y - m)
+y <- c(1, 2, 6)
+D(function(m) sum((y - m[1])^2), 0)
 
 }

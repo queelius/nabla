@@ -8,7 +8,8 @@ D(f, x = NULL, order = 1L)
 }
 \arguments{
 \item{f}{A function taking a parameter vector (via \code{x[i]} indexing)
-and returning a scalar, list, or \code{dual_vector}.}
+and returning a scalar, a list of scalars, a \code{dual_vector}, or one
+value per element of a data vector.}
 
 \item{x}{Optional numeric vector. If provided, evaluates \code{D(f)(x)}.}
 
@@ -38,6 +39,15 @@ The composability works because the S4 dispatch for \code{dualr} arithmetic
 handles nested duals recursively. When \code{D(f)} is called with dual
 inputs (from an outer \code{D}), derivative propagation is automatic.
 
+\code{D} can also be used inside a function that is itself being
+differentiated, and the inner function may use the outer variable. Each
+evaluation of \code{D} keeps its own perturbation, so the outer variable is
+a constant for the inner derivative. This holds for supported operations. A
+hand-written rule such as \code{dual(p(value(x)), dp(value(x)) * deriv(x))}
+is fine for \code{D(f)} and \code{D(D(f))}, but \code{dual()} does not
+record which derivative it belongs to, so do not apply such a rule to an
+outer variable inside an inner \code{D}.
+
 \code{gradient()}, \code{hessian()}, and \code{jacobian()} are convenience
 wrappers: \code{gradient(f, x)} is \code{D(f, x)}, \code{hessian(f, x)} is
 \code{D(f, x, order = 2)}, and \code{jacobian(f, x)} is \code{D(f, x)}.
@@ -53,4 +63,7 @@ D(g, c(2, 3))
 Df <- D(f)
 DDf <- D(Df)
 DDf(c(3, 4))
+
+# D inside a differentiated function: d/dx [x * d/dz (x * z)] = 2x
+D(function(x) x[1] * D(function(z) x[1] * z[1], 1), 3)
 }

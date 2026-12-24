@@ -28,10 +28,14 @@
 dual_variable_n <- function(x, order) {
   order <- as.integer(order)
   if (order < 0L) stop("order must be a non-negative integer")
+  .seed_n(x, order, .manual_seed)
+}
+
+.seed_n <- function(x, order, tag, first = 1) {
   if (order == 0L) return(x)
-  if (order == 1L) return(.dual(x, 1))
-  .dual(dual_variable_n(x, order - 1L),
-        dual_constant_n(1, order - 1L))
+  .dual(.seed_n(x, order - 1L, tag, first),
+        .seed_n(first, order - 1L, tag, first = 0),
+        tag)
 }
 
 #' Create a constant dual for n-th order differentiation
@@ -52,10 +56,7 @@ dual_variable_n <- function(x, order) {
 dual_constant_n <- function(x, order) {
   order <- as.integer(order)
   if (order < 0L) stop("order must be a non-negative integer")
-  if (order == 0L) return(x)
-  if (order == 1L) return(.dual(x, 0))
-  .dual(dual_constant_n(x, order - 1L),
-        dual_constant_n(0, order - 1L))
+  .seed_n(x, order, .untagged, first = 0)
 }
 
 # =============================================================================
@@ -91,6 +92,15 @@ deriv_n <- function(d, k) {
   deriv_n(d@deriv, k - 1L)
 }
 
+# deriv_n() for one differentiation only: an older dual is a constant here.
+.deriv_n_of <- function(d, k, tag) {
+  while (.has_tag(d, tag)) {
+    d <- if (k > 0L) d@deriv else d@value
+    k <- max(k - 1L, 0L)
+  }
+  if (k > 0L) 0 else d
+}
+
 # =============================================================================
 # Convenience evaluator
 # =============================================================================
@@ -111,10 +121,12 @@ deriv_n <- function(d, k) {
 differentiate_n <- function(f, x, order) {
   order <- as.integer(order)
   if (order < 1L) stop("order must be a positive integer")
-  result <- f(dual_variable_n(x, order))
-  out <- list(value = deriv_n(result, 0L))
+  force(x)  # x may itself be a derivative, so evaluate it before tagging
+  tag <- .new_tag()
+  result <- f(.seed_n(x, order, tag))
+  out <- list(value = .deriv_n_of(result, 0L, tag))
   for (k in seq_len(order)) {
-    out[[paste0("d", k)]] <- deriv_n(result, k)
+    out[[paste0("d", k)]] <- .deriv_n_of(result, k, tag)
   }
   out
 }

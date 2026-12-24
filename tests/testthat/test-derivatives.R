@@ -4,9 +4,6 @@
 # verifies the AD results.
 #
 # IMPORTANT: Functions must keep dual parameters as duals throughout.
-# Since base R's sum() doesn't dispatch on dual objects, compute sums
-# algebraically (e.g., n*mu^2 - 2*mu*sum(data)) rather than element-wise
-# (sum((data - mu)^2)).
 
 tol_deriv <- 1e-6
 

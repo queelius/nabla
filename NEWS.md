@@ -1,3 +1,41 @@
+# nabla 0.8.0
+
+Several functions returned wrong derivatives without a warning. If you used one
+of the patterns below, recompute.
+
+* `sum()` over a data vector did not add up the observations. In a
+  log-likelihood such as `sum(shape * log(rate) - rate * y + ...)`,
+  `hessian()` could be too small by a factor of the sample size, which makes
+  standard errors too large by its square root. Recompute any Hessian or
+  standard error from a function that combined parameters with a data vector
+  inside `sum()`. Loops over observations and formulas in sufficient statistics
+  were correct. `prod()`, `min()`, `max()`, `range()` and `cumsum()` had the
+  same fault, and `length()` of such a dual now counts its observations.
+* `D()` used inside a function that is itself being differentiated mixed up the
+  two derivatives when the inner function used the outer variable. For example,
+  `D(function(x) x[1] * D(function(z) x[1] + z[1], 1), 1)` gave 2 instead of 1.
+  Each `D()` and `differentiate_n()` call now keeps its own perturbation.
+  Recompute results from such functions. `D(D(f))` and `order = k` were not
+  affected.
+* Combining a `dual_variable()` with the variable of a running `D()` is now an
+  error. It could return a wrong number.
+* A data value of 0 raised to a power that is being differentiated gave `NaN`.
+  It now contributes 0 when the exponent is positive, which is the limit. For
+  example, `D(function(x) sum(c(0, 1, 2)^x[1]), 1.5)` works. Exponents of 0 or
+  less still give an infinite or `NaN` derivative. See "Powers of zero" in
+  `?"dual-arithmetic"`.
+* `%%` ignored the derivative with respect to the divisor.
+* `lbeta()`, `beta()` and `psigamma()` failed from second order, and `lgamma()`
+  from fifth. All orders now work.
+* Derivatives of quotients no longer lose digits or become `NaN` when the square
+  of the denominator underflows or overflows, as in mixture weights.
+* A function that returns one value per observation now gives the full Jacobian.
+  Some of these gave a single row.
+* At a dual point, `D(f, x)` for a scalar-valued `f` returns a `dual_vector`
+  instead of a list, so its elements can be used as `D(f, x)[1]`.
+* Corrected claims in the introduction vignette and README about which R
+  functions can be differentiated.
+
 # nabla 0.7.2
 
 * Fixed zero powers at zero and higher derivatives of polynomials at the

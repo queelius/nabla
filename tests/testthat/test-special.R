@@ -124,6 +124,23 @@ test_that("psigamma dual derivative", {
   }
 })
 
+# -- Higher orders -------------------------------------------------------------
+
+test_that("gamma-related functions differentiate beyond first order", {
+  # d^k/da^k lbeta(a, 3) = psi_(k-1)(a) - psi_(k-1)(a + 3), and so on
+  a <- 2
+  for (k in 2:5) {
+    nth <- function(f) as.vector(D(f, a, order = k))
+    psi <- function(x, m) base::psigamma(x, m)
+    expect_equal(nth(function(x) lgamma(x[1])), psi(a, k - 1))
+    expect_equal(nth(function(x) psigamma(x[1], 1)), psi(a, k + 1))
+    expect_equal(nth(function(x) lbeta(x[1], 3)),
+                 psi(a, k - 1) - psi(a + 3, k - 1))
+    expect_equal(nth(function(x) lbeta(x[1], x[1])),
+                 2 * psi(a, k - 1) - 2^k * psi(2 * a, k - 1))
+  }
+})
+
 # -- lgamma / digamma / trigamma chain ----------------------------------------
 
 test_that("lgamma -> digamma -> trigamma chain rule", {
