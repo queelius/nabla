@@ -20,3 +20,4 @@
 ^CONTRIBUTING\.md$
 ^paper\.md$
 ^paper\.bib$
+^_pkgdown\.yml$
