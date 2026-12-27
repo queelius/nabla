@@ -1,0 +1,66 @@
+reference:
+  - title: Constructors
+    desc: Create dual numbers and dual vectors.
+    contents:
+      - dual
+      - dual_variable
+      - dual_constant
+      - dual_vector
+
+  - title: Accessors
+    desc: Extract values and derivatives, or test for dual objects.
+    contents:
+      - value
+      - deriv
+      - is_dual
+
+  - title: Differentiation
+    desc: Compute derivatives, gradients, Hessians, and Jacobians.
+    contents:
+      - D
+      - gradient
+      - hessian
+      - jacobian
+
+  - title: Higher-order
+    desc: Compute arbitrary-order derivatives using nested dual numbers.
+    contents:
+      - dual_variable_n
+      - dual_constant_n
+      - deriv_n
+      - differentiate_n
+
+  - title: Special functions
+    desc: Special mathematical functions for dual numbers.
+    contents:
+      - erf
+      - erfc
+      - beta
+      - lbeta
+      - psigamma
+
+  - title: Operators and mathematical methods
+    desc: Arithmetic, comparison, summary, and math methods for dual numbers.
+    contents:
+      - dual-arithmetic
+      - dual-math
+      - dual-math2
+      - dual-log
+      - dual-atan2
+      - dual-summary
+      - dual-maxmin
+
+  - title: Classes and utilities
+    desc: S4 class definitions, indexing, coercion, and display methods.
+    contents:
+      - dualr-class
+      - dual_vector-class
+      - dual_vector-access
+      - dual-combine
+      - dual-coerce
+      - dual-is-numeric
+      - dual-show
+
+  - title: Package overview
+    contents:
+      - nabla-package
